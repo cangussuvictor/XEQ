@@ -15,7 +15,7 @@ type Conteudo =
   | { type: "input_file"; filename: string; file_data: string }
   | { type: "input_image"; image_url: string; detail: "high" };
 
-const analiseSchema = z.object({
+export const analiseSchema = z.object({
   numeroConta: z.string(),
   paciente: z.string(),
   convenio: z.string(),
@@ -39,7 +39,7 @@ const registroSchema = z.object({
   quantidade: z.number().nullable(), unidade: z.string(), valorUnitario: z.number().nullable(),
   lote: z.string(), serie: z.string(), registroAnvisa: z.string(),
 });
-const leituraSchema = z.object({
+export const leituraSchema = z.object({
   paciente: z.string(), convenio: z.string(), procedimento: z.string(),
   documentos: z.array(z.object({ arquivo: z.number().int(), tipo: z.enum(tiposDocumento), observacao: z.string() })),
   registros: z.array(registroSchema),

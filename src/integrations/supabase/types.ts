@@ -14,6 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
+      achados_auditoria: {
+        Row: {
+          chave: string
+          conta_id: string
+          created_at: string
+          detalhe: string
+          etapa: string
+          execucao_id: string
+          gravidade: string
+          id: string
+          titulo: string
+          user_id: string
+          valor: number | null
+        }
+        Insert: {
+          chave: string
+          conta_id: string
+          created_at?: string
+          detalhe?: string
+          etapa: string
+          execucao_id: string
+          gravidade: string
+          id?: string
+          titulo: string
+          user_id: string
+          valor?: number | null
+        }
+        Update: {
+          chave?: string
+          conta_id?: string
+          created_at?: string
+          detalhe?: string
+          etapa?: string
+          execucao_id?: string
+          gravidade?: string
+          id?: string
+          titulo?: string
+          user_id?: string
+          valor?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "achados_auditoria_conta_id_user_id_fkey"
+            columns: ["conta_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "contas_enviadas"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "achados_auditoria_execucao_id_user_id_fkey"
+            columns: ["execucao_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_execucoes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       arquivos_conta: {
         Row: {
           caminho_arquivo: string
@@ -22,6 +79,7 @@ export type Database = {
           id: string
           nome_arquivo: string
           ordem: number
+          sha256: string | null
           tamanho_bytes: number
           tipo_mime: string
           user_id: string
@@ -33,6 +91,7 @@ export type Database = {
           id?: string
           nome_arquivo: string
           ordem: number
+          sha256?: string | null
           tamanho_bytes: number
           tipo_mime: string
           user_id?: string
@@ -44,6 +103,7 @@ export type Database = {
           id?: string
           nome_arquivo?: string
           ordem?: number
+          sha256?: string | null
           tamanho_bytes?: number
           tipo_mime?: string
           user_id?: string
@@ -204,6 +264,186 @@ export type Database = {
         }
         Relationships: []
       }
+      pipeline_eventos: {
+        Row: {
+          created_at: string
+          detalhe: Json
+          evento: string
+          execucao_id: string
+          id: number
+          tarefa_id: string | null
+          trace_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          detalhe?: Json
+          evento: string
+          execucao_id: string
+          id?: never
+          tarefa_id?: string | null
+          trace_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          detalhe?: Json
+          evento?: string
+          execucao_id?: string
+          id?: never
+          tarefa_id?: string | null
+          trace_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_eventos_execucao_id_user_id_fkey"
+            columns: ["execucao_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_execucoes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      pipeline_execucoes: {
+        Row: {
+          cancelamento_solicitado: boolean
+          chave_idempotencia: string
+          concluida_em: string | null
+          conta_id: string
+          created_at: string
+          erro: string | null
+          id: string
+          modelo: string
+          revisado_em: string | null
+          status: string
+          trace_id: string
+          updated_at: string
+          user_id: string
+          versao_prompt: string
+          versao_regras: string
+        }
+        Insert: {
+          cancelamento_solicitado?: boolean
+          chave_idempotencia: string
+          concluida_em?: string | null
+          conta_id: string
+          created_at?: string
+          erro?: string | null
+          id?: string
+          modelo: string
+          revisado_em?: string | null
+          status?: string
+          trace_id?: string
+          updated_at?: string
+          user_id: string
+          versao_prompt: string
+          versao_regras: string
+        }
+        Update: {
+          cancelamento_solicitado?: boolean
+          chave_idempotencia?: string
+          concluida_em?: string | null
+          conta_id?: string
+          created_at?: string
+          erro?: string | null
+          id?: string
+          modelo?: string
+          revisado_em?: string | null
+          status?: string
+          trace_id?: string
+          updated_at?: string
+          user_id?: string
+          versao_prompt?: string
+          versao_regras?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_execucoes_conta_id_user_id_fkey"
+            columns: ["conta_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "contas_enviadas"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
+      pipeline_tarefas: {
+        Row: {
+          concluida_em: string | null
+          created_at: string
+          disponivel_em: string
+          entrada: Json
+          erro: string | null
+          erro_tipo: string | null
+          etapa: string
+          execucao_id: string
+          id: string
+          lease_ate: string | null
+          lease_token: string | null
+          max_tentativas: number
+          ordem: number
+          parte: number
+          resultado: Json | null
+          status: string
+          tentativas: number
+          timeout_segundos: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          concluida_em?: string | null
+          created_at?: string
+          disponivel_em?: string
+          entrada?: Json
+          erro?: string | null
+          erro_tipo?: string | null
+          etapa: string
+          execucao_id: string
+          id?: string
+          lease_ate?: string | null
+          lease_token?: string | null
+          max_tentativas?: number
+          ordem: number
+          parte?: number
+          resultado?: Json | null
+          status?: string
+          tentativas?: number
+          timeout_segundos?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          concluida_em?: string | null
+          created_at?: string
+          disponivel_em?: string
+          entrada?: Json
+          erro?: string | null
+          erro_tipo?: string | null
+          etapa?: string
+          execucao_id?: string
+          id?: string
+          lease_ate?: string | null
+          lease_token?: string | null
+          max_tentativas?: number
+          ordem?: number
+          parte?: number
+          resultado?: Json | null
+          status?: string
+          tentativas?: number
+          timeout_segundos?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pipeline_tarefas_execucao_id_user_id_fkey"
+            columns: ["execucao_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_execucoes"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       registros: {
         Row: {
           categoria: string
@@ -265,6 +505,98 @@ export type Database = {
       definir_quantidade_registro: {
         Args: { p_documento: string; p_registro_id: string; p_valor: number }
         Returns: Json
+      }
+      pipeline_cancelar: {
+        Args: { p_exec: string; p_user: string }
+        Returns: boolean
+      }
+      pipeline_concluir: {
+        Args: {
+          p_achados: Json
+          p_efeito_conta: Json
+          p_proximas: Json
+          p_resultado: Json
+          p_tarefa: string
+          p_token: string
+          p_user: string
+        }
+        Returns: string
+      }
+      pipeline_evento: {
+        Args: {
+          p_detalhe: Json
+          p_evento: string
+          p_exec: string
+          p_tarefa: string
+        }
+        Returns: undefined
+      }
+      pipeline_falhar: {
+        Args: {
+          p_atraso_ms: number
+          p_erro: string
+          p_tarefa: string
+          p_tipo: string
+          p_token: string
+          p_user: string
+        }
+        Returns: string
+      }
+      pipeline_iniciar: {
+        Args: {
+          p_chave: string
+          p_conta: string
+          p_modelo: string
+          p_tarefas: Json
+          p_user: string
+          p_versao_prompt: string
+          p_versao_regras: string
+        }
+        Returns: Json
+      }
+      pipeline_reivindicar: {
+        Args: { p_exec: string; p_user: string }
+        Returns: {
+          concluida_em: string | null
+          created_at: string
+          disponivel_em: string
+          entrada: Json
+          erro: string | null
+          erro_tipo: string | null
+          etapa: string
+          execucao_id: string
+          id: string
+          lease_ate: string | null
+          lease_token: string | null
+          max_tentativas: number
+          ordem: number
+          parte: number
+          resultado: Json | null
+          status: string
+          tentativas: number
+          timeout_segundos: number
+          updated_at: string
+          user_id: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "pipeline_tarefas"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      pipeline_reprocessar: {
+        Args: {
+          p_exec: string
+          p_ordem: number
+          p_somente_falhas: boolean
+          p_user: string
+        }
+        Returns: undefined
+      }
+      pipeline_revisar: {
+        Args: { p_exec: string; p_user: string }
+        Returns: boolean
       }
       registrar_envio_conta: {
         Args: { p_arquivos: Json; p_conta_id: string }

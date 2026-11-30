@@ -44,7 +44,7 @@ use the editor.
 - Backend layering (docs/arquitetura/modulos.md, ADRs in docs/adr): domains in src/modules/<context>/{domain,application,infrastructure}; src/lib/*.functions.ts are thin boundaries (auth + Zod DTO + use case via executarNaFronteira); components never write tables or run financial rules — why: testable use cases and one place for authorization.
 - Every createServerFn uses requireSupabaseAuth (enforced by src/test/casos-de-uso-envio.test.ts); use cases throw ErroAplicacao (src/modules/shared/erros.ts) with user-safe messages.
 - AI Gateway calls live only in src/modules/ai-processing/infrastructure/gateway.server.ts; bump VERSAO_PROMPT when a prompt changes and VERSAO_REGRAS (auditoria-documental.ts) when audit rules change.
-- Envio registration is transactional via the registrar_envio_conta RPC; reading reserves atomically (10-min expiry) — never update status unconditionally.
+- Envio registration is transactional via the registrar_envio_conta RPC. Account processing runs through the persisted pipeline (src/modules/processing-pipeline, ADR-0005): at-least-once tasks with lease + token fencing; every side effect goes inside pipeline_concluir (idempotent keys). Never write results outside it. Legacy analisarConta is kept only until removed.
 - Do not create folders for bounded contexts without a real use case.
 - Account state (status, analysis, conference, totals) is server-owned: browser role has no UPDATE on contas_enviadas/arquivos_conta; server writes use supabaseAdmin always filtered by id + user_id — why: RLS alone let the browser forge an analysis (ADR-0004).
 - Child rows use composite FKs (parent_id, user_id) so owners can never mix, even via service role; user_id is immutable by trigger.

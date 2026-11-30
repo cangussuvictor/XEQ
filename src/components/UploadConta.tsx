@@ -5,7 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, FileText, LoaderCircle, LockKeyhole, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { analisarConta, cancelarEnvioConta, registrarEnvioConta } from "@/lib/contas.functions";
+import { cancelarEnvioConta, registrarEnvioConta } from "@/lib/contas.functions";
+import { iniciarPipeline, processarPipeline, reprocessarPipeline } from "@/lib/pipeline.functions";
+import { dirigirExecucao, ultimaExecucao } from "@/lib/pipeline-cliente";
+import { PipelineConta } from "@/components/PipelineConta";
 import { brl } from "@/lib/xeq";
 import { AuditoriaDocumental } from "@/components/AuditoriaDocumental";
 import { erroArquivosConta, MAXIMO_ARQUIVOS_CONTA, type AnaliseConta } from "@/lib/upload-conta";
@@ -28,7 +31,10 @@ export function UploadConta() {
   const [progressoEnvio, setProgressoEnvio] = useState("");
   const [processandoId, setProcessandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
-  const analisar = useServerFn(analisarConta);
+  const iniciar = useServerFn(iniciarPipeline);
+  const processar = useServerFn(processarPipeline);
+  const reprocessar = useServerFn(reprocessarPipeline);
+  const [versaoPipeline, setVersaoPipeline] = useState(0);
   const registrar = useServerFn(registrarEnvioConta);
   const cancelar = useServerFn(cancelarEnvioConta);
   const queryClient = useQueryClient();
@@ -65,7 +71,20 @@ export function UploadConta() {
     setProcessandoId(id);
     setErro(null);
     try {
-      await analisar({ data: { id } });
+      // Esteira persistida: idempotente (mesma conta e arquivos = mesma execução) e retomável.
+      const atual = await ultimaExecucao(id);
+      let execucaoId: string;
+      if (atual && (atual.status === "falhou" || atual.status === "cancelada")) {
+        const { data: morta } = await supabase.from("pipeline_tarefas").select("ordem").eq("execucao_id", atual.id)
+          .in("status", ["morta", "cancelada", "falhou"]).order("ordem").limit(1).maybeSingle();
+        await reprocessar({ data: { execucaoId: atual.id, ordem: morta?.ordem ?? 0, somenteFalhas: true } });
+        execucaoId = atual.id;
+      } else {
+        execucaoId = (await iniciar({ data: { contaId: id } })).execucaoId;
+      }
+      setVersaoPipeline((v) => v + 1);
+      const fim = await dirigirExecucao(execucaoId, (x) => processar({ data: { execucaoId: x } }), () => setVersaoPipeline((v) => v + 1));
+      if (fim === "falhou") setErro("O processamento parou numa etapa. As etapas concluídas continuam salvas; veja abaixo e retome.");
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível analisar a conta.");
     } finally {
@@ -258,6 +277,7 @@ export function UploadConta() {
                     {selecionada.status === "enviado" && (
                       <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Iniciar leitura consolidada</button>
                     )}
+                    <PipelineConta key={`p-${selecionada.id}`} contaId={selecionada.id} versao={versaoPipeline} ocupado={processandoId !== null} aoMudar={() => { void carregar(); setVersaoPipeline((v) => v + 1); }} aoRetomar={() => void executarAnalise(selecionada.id)} />
                     {selecionada.status === "concluida" && <AuditoriaDocumental key={selecionada.id} contaId={selecionada.id} salva={selecionada.auditoria_documental} onAtualizada={carregar} />}
                     {analise && (
                       <div className="mt-5">
