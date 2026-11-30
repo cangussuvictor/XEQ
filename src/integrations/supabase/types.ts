@@ -94,6 +94,63 @@ export type Database = {
           },
         ]
       }
+      contas_enviadas: {
+        Row: {
+          analise: Json | null
+          caminho_arquivo: string
+          convenio: string | null
+          created_at: string
+          erro: string | null
+          id: string
+          nome_arquivo: string
+          numero_conta: string | null
+          paciente: string | null
+          procedimento: string | null
+          status: string
+          tamanho_bytes: number
+          tipo_mime: string
+          total_cobrado: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          analise?: Json | null
+          caminho_arquivo: string
+          convenio?: string | null
+          created_at?: string
+          erro?: string | null
+          id?: string
+          nome_arquivo: string
+          numero_conta?: string | null
+          paciente?: string | null
+          procedimento?: string | null
+          status?: string
+          tamanho_bytes: number
+          tipo_mime: string
+          total_cobrado?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          analise?: Json | null
+          caminho_arquivo?: string
+          convenio?: string | null
+          created_at?: string
+          erro?: string | null
+          id?: string
+          nome_arquivo?: string
+          numero_conta?: string | null
+          paciente?: string | null
+          procedimento?: string | null
+          status?: string
+          tamanho_bytes?: number
+          tipo_mime?: string
+          total_cobrado?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       registros: {
         Row: {
           categoria: string

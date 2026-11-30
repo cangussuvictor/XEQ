@@ -1,6 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { ClientOnly, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Shell } from "@/components/Shell";
+import { UploadConta } from "@/components/UploadConta";
 import { contas, brl, faturado, perdaConta, perdaItem } from "@/lib/xeq";
 
 export const Route = createFileRoute("/auditoria")({
@@ -22,6 +23,11 @@ function Auditoria() {
   const conta = contas.find((c) => c.id === sel) ?? contas[0]!;
   return (
     <Shell title="Auditoria de contas" subtitle="Cada item registrado nos documentos clínicos é conferido contra o que foi cobrado (fee for service).">
+      <ClientOnly fallback={null}><UploadConta /></ClientOnly>
+      <div className="mb-4">
+        <h2 className="text-lg font-semibold tracking-tight">Contas de demonstração</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Exemplos didáticos para explorar a auditoria — não são os arquivos enviados acima.</p>
+      </div>
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <ul className="space-y-2">
           {[...contas].sort((a, b) => perdaConta(b) - perdaConta(a)).map((c) => (
