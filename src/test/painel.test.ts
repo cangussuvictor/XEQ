@@ -14,7 +14,7 @@ describe("montarPainel", () => {
     ]);
     expect(p.aRecuperar).toBe(600);
     expect(p.riscoGlosa).toBe(40);
-    expect(p.acoes[0].contaId).toBe("b");
+    expect(p.acoes[0]?.contaId).toBe("b");
   });
   it("pede conferência quando a conta ainda não teve documentos conferidos", () => {
     const p = montarPainel([conta({})]);
