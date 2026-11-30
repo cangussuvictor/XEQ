@@ -1,5 +1,7 @@
-import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useEffect, useState, type ReactNode } from "react";
 
 const nav = [
   { to: "/", label: "Visão geral" },
@@ -22,7 +24,7 @@ export function Shell({ title, subtitle, children }: { title: string; subtitle: 
             </Link>
           ))}
         </nav>
-        <p className="hidden md:block mt-auto text-xs text-white/40">Dados de exemplo · contas de convênio</p>
+        <SairOuEntrar />
       </aside>
       <main className="p-5 md:p-10 min-w-0">
         <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
@@ -39,6 +41,25 @@ export function Kpi({ label, value, hint, tone }: { label: string; value: string
       <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
       <div className={`mt-2 font-mono text-2xl font-semibold ${tone === "loss" ? "text-destructive" : tone === "ok" ? "text-primary" : ""}`}>{value}</div>
       {hint && <div className="mt-1 text-xs text-muted-foreground">{hint}</div>}
+    </div>
+  );
+}
+
+function SairOuEntrar() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [email, setEmail] = useState<string | null>();
+  useEffect(() => { supabase.auth.getSession().then(({ data }) => setEmail(data.session?.user.email ?? null)); }, []);
+  async function sair() {
+    await qc.cancelQueries(); qc.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+  return (
+    <div className="md:mt-auto shrink-0 flex md:flex-col gap-2 text-sm">
+      {email === null && <Link to="/auth" className="text-white/70 hover:text-white px-3 py-2">Entrar</Link>}
+      {email && <><span className="hidden md:block px-3 text-xs text-white/40 truncate">{email}</span>
+        <button type="button" onClick={sair} className="text-left text-white/70 hover:text-white px-3 py-2">Sair</button></>}
     </div>
   );
 }

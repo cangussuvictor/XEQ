@@ -1,4 +1,5 @@
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { salvarConferencia, cirurgiasQuery, type Conferencia } from "@/lib/cirurgias";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 import { lerEtiqueta } from "@/lib/etiqueta.functions";
@@ -8,11 +9,22 @@ const paraDataUrl = (f: File) => new Promise<string>((ok, erro) => {
   const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = erro; r.readAsDataURL(f);
 });
 
-export function EtiquetaOpme({ descricao, registrada }: { descricao: string; registrada: Etiqueta }) {
+export function EtiquetaOpme({ registroId, descricao, registrada, ultima }: { registroId: string; descricao: string; registrada: Etiqueta; ultima?: Conferencia | undefined }) {
   const ler = useServerFn(lerEtiqueta);
+  const qc = useQueryClient();
   const [foto, setFoto] = useState<string>();
-  const m = useMutation({ mutationFn: (imagem: string) => ler({ data: { imagem } }) });
-  const lida = m.data && !m.data.erro ? m.data : undefined;
+  const m = useMutation({
+    mutationFn: async (imagem: string) => {
+      const r = await ler({ data: { imagem } });
+      if (!r.erro) {
+        const confere = conferirEtiqueta(registrada, r).every((l) => l.ok);
+        await salvarConferencia(registroId, { lote: r.lote, serie: r.serie, registroAnvisa: r.registroAnvisa, confere });
+      }
+      return r;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: cirurgiasQuery.queryKey }),
+  });
+  const lida = m.data && !m.data.erro ? m.data : ultima;
   const linhas = lida ? conferirEtiqueta(registrada, lida) : undefined;
   const tudoOk = linhas?.every((l) => l.ok);
   return (
@@ -23,6 +35,7 @@ export function EtiquetaOpme({ descricao, registrada }: { descricao: string; reg
           {linhas ? (
             <div className={`text-xs mt-0.5 ${tudoOk ? "text-primary" : "text-destructive"}`}>{tudoOk ? "Etiqueta confere com o registro da OPME" : "Etiqueta não confere"}</div>
           ) : <div className="text-xs text-muted-foreground mt-0.5">Aguardando foto da etiqueta</div>}
+          {ultima && !m.data && <div className="text-xs text-muted-foreground">Conferência salva em {new Date(ultima.em).toLocaleString("pt-BR")}</div>}
         </div>
         <label className="shrink-0 cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted">
           {m.isPending ? "Lendo…" : foto ? "Trocar foto" : "Enviar foto da etiqueta"}
