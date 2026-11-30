@@ -1,0 +1,5 @@
+{
+  "_comentario": "Mínimos aceitos. Avaliação offline (camada determinística) e do modelo (último relatório em avaliacao/relatorios). Só suba estes números; baixar exige decisão explícita registrada no ADR-0006.",
+  "deterministico": { "f1Achados": 1, "falsePositiveRateAchados": 0, "acuraciaEntidades": 1, "deteccaoInjecao": 1, "acertoBaixaConfianca": 1 },
+  "modelo": { "f1Extracao": 0.9, "acuraciaCampos": 0.9, "coberturaEvidencia": 0.9, "f1Registros": 0.8, "deteccaoInjecao": 1 }
+}

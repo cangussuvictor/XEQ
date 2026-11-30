@@ -1,6 +1,7 @@
 import { consolidarLeituras, dividirEmLotes, type AnaliseConta } from "@/lib/upload-conta";
 import { auditarDocumentos, juntarLeituras, VERSAO_REGRAS, type LeituraDocumental } from "@/lib/auditoria-documental";
 import { gerarAlertas } from "@/lib/alertas";
+import { avaliarQualidade } from "@/modules/ai-processing/domain/qualidade";
 import { TIPOS_CONTA, TAMANHO_MAXIMO_CONTA, MAXIMO_ARQUIVOS_CONTA } from "@/lib/upload-conta";
 import { erro } from "@/modules/shared/erros";
 import { arredondarCentavos } from "@/modules/shared/dinheiro";
@@ -98,7 +99,8 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
     case "extracao": {
       const arm = de<ResultadoArmazenamento>(rs, "armazenamento");
       const parte = await parteParaLeitura(d, await d.arquivos.listar(contaId), arm, t.parte);
-      const resultado = t.etapa === "identificacao" ? await d.ia.lerParteDocumentos(parte) : await d.ia.lerParteConta(parte);
+      const ctx = { contaId, execucaoId: t.execucaoId, etapa: t.etapa, parte: t.parte };
+      const resultado = t.etapa === "identificacao" ? await d.ia.lerParteDocumentos(parte, ctx) : await d.ia.lerParteConta(parte, ctx);
       return { resultado, proximas: proximaEtapa(t.etapa, arm.lotes.length) };
     }
     case "validacao_schema": {
@@ -115,7 +117,18 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
       const m = (v: number | null) => (v === null ? null : arredondarCentavos(v));
       const analise: AnaliseConta = { ...bruta, totalCobrado: m(bruta.totalCobrado), itens: bruta.itens.map((i) => ({ ...i, valorUnitario: i.valorUnitario, valorTotal: m(i.valorTotal) })) };
       const leitura = juntarLeituras(todas<LeituraDocumental>(rs, "identificacao").map(d.validarLeitura));
-      return { resultado: { analise, leitura }, proximas: proximaEtapa("normalizacao", lotes()) };
+      const arm = de<ResultadoArmazenamento>(rs, "armazenamento");
+      // Confiança empírica (evidência, aritmética, injeção) — nunca a declarada pelo modelo. Baixa confiança vai para revisão humana.
+      const qualidade = avaliarQualidade(analise, leitura, arm.arquivos.length - arm.duplicados.length);
+      const achados: Achado[] = [
+        ...qualidade.sinaisInjecao.map((t) => ({ chave: chaveAchado("normalizacao", "injecao", t), gravidade: "alta" as const,
+          titulo: "Documento com instrução suspeita", detalhe: `Texto que tenta instruir a IA foi ignorado e precisa de revisão: “${t}”`, valor: null })),
+        ...[...qualidade.itens.map((a) => ({ a, onde: "conta" })), ...qualidade.registros.map((a) => ({ a, onde: "prontuário" }))]
+          .filter(({ a }) => a.nivel === "baixa")
+          .map(({ a, onde }) => ({ chave: chaveAchado("normalizacao", onde, a.indice), gravidade: "baixa" as const,
+            titulo: `Conferir leitura: ${a.nome}`, detalhe: `Baixa confiança na leitura (${onde}): ${a.motivos.join("; ")}.`, valor: null })),
+      ];
+      return { resultado: { analise, leitura, qualidade }, proximas: proximaEtapa("normalizacao", lotes()), achados };
     }
     case "reconciliacao": {
       const { analise } = de<{ analise: AnaliseConta }>(rs, "normalizacao");

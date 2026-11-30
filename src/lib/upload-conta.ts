@@ -10,7 +10,11 @@ export interface ItemContaLida {
   valorUnitario: number | null;
   valorTotal: number | null;
   pagina: number | null;
+  /** De onde a IA leu o item: arquivo (ordinal no envio), página e trecho transcrito. Ausente em leituras antigas. */
+  evidencia?: Evidencia | undefined;
 }
+
+export interface Evidencia { arquivo: number | null; pagina: number | null; trecho: string }
 
 export interface AnaliseConta {
   numeroConta: string;

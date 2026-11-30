@@ -11,7 +11,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "avaliar:ia": "bun scripts/avaliar-ia.ts"
   },
   "overrides": {
     "rolldown": "1.2.1",

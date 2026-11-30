@@ -71,6 +71,13 @@
       "when": 1796069832833,
       "tag": "0009_pipeline_timeout_estrito",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796070282218,
+      "tag": "0010_ia_chamadas_telemetria",
+      "breakpoints": true
     }
   ]
 }

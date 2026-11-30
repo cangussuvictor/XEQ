@@ -12,9 +12,9 @@ export type LeituraEtiqueta = { lote: string; serie: string; registroAnvisa: str
 export const lerEtiqueta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => entrada.parse(d))
-  .handler(async ({ data }): Promise<LeituraEtiqueta> => {
+  .handler(async ({ data, context }): Promise<LeituraEtiqueta> => {
     try {
-      return await lerEtiquetaIA(data.imagem);
+      return await lerEtiquetaIA(data.imagem, async (m) => { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); const { registrarChamadaSupabase } = await import("@/modules/ai-processing/infrastructure/telemetria.server"); await registrarChamadaSupabase(supabaseAdmin, context.userId)(m); });
     } catch (e) {
       const n = normalizarErro(e, "FALHA_IA");
       console.error(JSON.stringify({ evento: "operacao_falhou", operacao: "lerEtiqueta", codigo: n.codigo }));

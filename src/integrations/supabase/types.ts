@@ -264,6 +264,78 @@ export type Database = {
         }
         Relationships: []
       }
+      ia_chamadas: {
+        Row: {
+          arquivos: number
+          bytes_entrada: number
+          conta_id: string | null
+          created_at: string
+          custo_estimado_creditos: number | null
+          erro_codigo: string | null
+          etapa: string | null
+          execucao_id: string | null
+          gateway_request_id: string | null
+          id: string
+          latencia_ms: number
+          modelo: string
+          operacao: string
+          parte: number | null
+          provedor: string
+          status: string
+          tokens_entrada: number | null
+          tokens_raciocinio: number | null
+          tokens_saida: number | null
+          user_id: string
+          versao_prompt: string
+        }
+        Insert: {
+          arquivos?: number
+          bytes_entrada?: number
+          conta_id?: string | null
+          created_at?: string
+          custo_estimado_creditos?: number | null
+          erro_codigo?: string | null
+          etapa?: string | null
+          execucao_id?: string | null
+          gateway_request_id?: string | null
+          id?: string
+          latencia_ms: number
+          modelo: string
+          operacao: string
+          parte?: number | null
+          provedor: string
+          status: string
+          tokens_entrada?: number | null
+          tokens_raciocinio?: number | null
+          tokens_saida?: number | null
+          user_id: string
+          versao_prompt: string
+        }
+        Update: {
+          arquivos?: number
+          bytes_entrada?: number
+          conta_id?: string | null
+          created_at?: string
+          custo_estimado_creditos?: number | null
+          erro_codigo?: string | null
+          etapa?: string | null
+          execucao_id?: string | null
+          gateway_request_id?: string | null
+          id?: string
+          latencia_ms?: number
+          modelo?: string
+          operacao?: string
+          parte?: number | null
+          provedor?: string
+          status?: string
+          tokens_entrada?: number | null
+          tokens_raciocinio?: number | null
+          tokens_saida?: number | null
+          user_id?: string
+          versao_prompt?: string
+        }
+        Relationships: []
+      }
       pipeline_eventos: {
         Row: {
           created_at: string
@@ -499,7 +571,26 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      ia_monitoramento_diario: {
+        Row: {
+          chamadas: number | null
+          contas: number | null
+          custo_creditos: number | null
+          custo_por_conta: number | null
+          custo_por_documento: number | null
+          dia: string | null
+          documentos: number | null
+          latencia_media_ms: number | null
+          latencia_p95_ms: number | null
+          modelo: string | null
+          ok: number | null
+          operacao: string | null
+          taxa_falha: number | null
+          user_id: string | null
+          versao_prompt: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       definir_quantidade_registro: {

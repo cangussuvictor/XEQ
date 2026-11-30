@@ -51,3 +51,5 @@ use the editor.
 - Money: NUMERIC with fixed scale (totals 2, unit price 4), half-up rounding via src/modules/shared/dinheiro.ts before writing.
 - Concurrent writes are single conditional UPDATEs or atomic RPCs (reading fencing token reserva_leitura, definir_quantidade_registro); DB tests live in supabase/tests/integridade.sql (run via run_sql, self-rolling-back).
 
+- AI layer (ADR-0006): every extracted item carries evidencia {arquivo,pagina,trecho}; confidence comes only from deterministic signals in src/modules/ai-processing/domain/qualidade.ts, never from the model; documents are sent delimited as untrusted data labelled arquivo-N; each call is logged to ia_chamadas (no document content) — why: traceable, measurable AI that never decides money.
+- Before changing model or prompt run `bun run avaliar:ia` (synthetic dataset in src/modules/ai-processing/avaliacao, fails below baseline.json); synthetic data lives only there, never in the UI.

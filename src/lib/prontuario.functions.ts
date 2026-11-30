@@ -15,9 +15,9 @@ export type LeituraAprazamento = { itens: { nome: string; checadasComCarimbo: nu
 export const lerAprazamento = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => entrada.parse(d))
-  .handler(async ({ data }): Promise<LeituraAprazamento> => {
+  .handler(async ({ data, context }): Promise<LeituraAprazamento> => {
     try {
-      return await lerAprazamentoIA(data.pdf, data.medicacoes);
+      return await lerAprazamentoIA(data.pdf, data.medicacoes, async (m) => { const { supabaseAdmin } = await import("@/integrations/supabase/client.server"); const { registrarChamadaSupabase } = await import("@/modules/ai-processing/infrastructure/telemetria.server"); await registrarChamadaSupabase(supabaseAdmin, context.userId)(m); });
     } catch (e) {
       const n = normalizarErro(e, "FALHA_IA");
       console.error(JSON.stringify({ evento: "operacao_falhou", operacao: "lerAprazamento", codigo: n.codigo }));

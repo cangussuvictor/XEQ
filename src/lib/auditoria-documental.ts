@@ -19,6 +19,7 @@ export interface RegistroDocumento {
   lote: string;
   serie: string;
   registroAnvisa: string;
+  evidencia?: import("./upload-conta").Evidencia | undefined;
 }
 
 export interface LeituraDocumental {
