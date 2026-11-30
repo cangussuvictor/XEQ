@@ -13,9 +13,11 @@ export interface RepositorioEnvios {
   registrar(contaId: string, arquivos: ArquivoPlanejado[]): Promise<void>;
   excluir(contaId: string): Promise<void>;
   /** Atômico: marca "processando" só se não houver leitura ativa (ou se a ativa expirou). */
-  reservarLeitura(id: string, agora: Date, expiraAntes: Date): Promise<boolean>;
-  concluirLeitura(id: string, analise: AnaliseConta, agora: Date): Promise<void>;
-  registrarFalha(id: string, mensagem: string, agora: Date): Promise<void>;
+  /** Devolve o token da reserva, ou null se já há leitura ativa. */
+  reservarLeitura(id: string, agora: Date, expiraAntes: Date): Promise<string | null>;
+  /** Só grava se a reserva com este token ainda for a vigente; senão lança EM_PROCESSAMENTO. */
+  concluirLeitura(id: string, token: string, analise: AnaliseConta): Promise<void>;
+  registrarFalha(id: string, token: string, mensagem: string): Promise<void>;
   salvarConferencia(id: string, conferencia: ConferenciaDocumental): Promise<void>;
 }
 

@@ -1,0 +1,3 @@
+ALTER TABLE public.registros DROP CONSTRAINT registros_cirurgia_id_fkey;
+ALTER TABLE public.conferencias_etiqueta DROP CONSTRAINT conferencias_etiqueta_registro_id_fkey;
+ALTER TABLE public.arquivos_conta DROP CONSTRAINT arquivos_conta_conta_id_fkey;

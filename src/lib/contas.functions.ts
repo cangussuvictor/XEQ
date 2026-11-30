@@ -4,14 +4,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { executarNaFronteira } from "@/modules/shared/fronteira";
 import { cancelarEnvio, conferirDocumentos, lerConta, registrarEnvio, type Dependencias } from "@/modules/document-management/application/casos-de-uso";
 import { armazenamentoSupabase, repositorioEnviosSupabase } from "@/modules/document-management/infrastructure/supabase.server";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { leitorGateway } from "@/modules/ai-processing/infrastructure/gateway.server";
 import type { AnaliseConta } from "@/lib/upload-conta";
 import type { ConferenciaDocumental } from "@/modules/document-management/application/ports";
 
 /** Fronteiras HTTP do Document Management: autenticam, validam o DTO e delegam ao caso de uso. Nenhuma regra aqui. */
-type Ctx = { supabase: Parameters<typeof repositorioEnviosSupabase>[0] };
+type Ctx = { supabase: Parameters<typeof repositorioEnviosSupabase>[0]; userId: string };
 const deps = (c: Ctx): Dependencias => ({
-  envios: repositorioEnviosSupabase(c.supabase), armazenamento: armazenamentoSupabase(c.supabase), ia: leitorGateway, agora: () => new Date(),
+  envios: repositorioEnviosSupabase(c.supabase, supabaseAdmin, c.userId), armazenamento: armazenamentoSupabase(c.supabase), ia: leitorGateway, agora: () => new Date(),
 });
 const porId = z.object({ id: z.string().uuid() });
 

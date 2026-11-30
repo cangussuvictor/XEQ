@@ -50,11 +50,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "arquivos_conta_conta_id_fkey"
-            columns: ["conta_id"]
+            foreignKeyName: "arquivos_conta_dono_fkey"
+            columns: ["conta_id", "user_id"]
             isOneToOne: false
             referencedRelation: "contas_enviadas"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -130,11 +130,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "conferencias_etiqueta_registro_id_fkey"
-            columns: ["registro_id"]
+            foreignKeyName: "conferencias_registro_dono_fkey"
+            columns: ["registro_id", "user_id"]
             isOneToOne: false
             referencedRelation: "registros"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -147,10 +147,12 @@ export type Database = {
           created_at: string
           erro: string | null
           id: string
+          moeda: string
           nome_arquivo: string
           numero_conta: string | null
           paciente: string | null
           procedimento: string | null
+          reserva_leitura: string | null
           status: string
           tamanho_bytes: number
           tipo_mime: string
@@ -166,10 +168,12 @@ export type Database = {
           created_at?: string
           erro?: string | null
           id?: string
+          moeda?: string
           nome_arquivo: string
           numero_conta?: string | null
           paciente?: string | null
           procedimento?: string | null
+          reserva_leitura?: string | null
           status?: string
           tamanho_bytes: number
           tipo_mime: string
@@ -185,10 +189,12 @@ export type Database = {
           created_at?: string
           erro?: string | null
           id?: string
+          moeda?: string
           nome_arquivo?: string
           numero_conta?: string | null
           paciente?: string | null
           procedimento?: string | null
+          reserva_leitura?: string | null
           status?: string
           tamanho_bytes?: number
           tipo_mime?: string
@@ -243,11 +249,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "registros_cirurgia_id_fkey"
-            columns: ["cirurgia_id"]
+            foreignKeyName: "registros_cirurgia_dono_fkey"
+            columns: ["cirurgia_id", "user_id"]
             isOneToOne: false
             referencedRelation: "cirurgias"
-            referencedColumns: ["id"]
+            referencedColumns: ["id", "user_id"]
           },
         ]
       }
@@ -256,6 +262,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      definir_quantidade_registro: {
+        Args: { p_documento: string; p_registro_id: string; p_valor: number }
+        Returns: Json
+      }
       registrar_envio_conta: {
         Args: { p_arquivos: Json; p_conta_id: string }
         Returns: undefined

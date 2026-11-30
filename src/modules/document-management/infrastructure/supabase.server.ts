@@ -1,14 +1,20 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { erro } from "@/modules/shared/erros";
+import { arredondarCentavos } from "@/modules/shared/dinheiro";
 import type { Armazenamento, RepositorioEnvios } from "../application/ports";
 
 type Cliente = SupabaseClient<Database>;
 const BUCKET = "contas-hospitalares";
 const falhou = (op: string, e: unknown) => erro("FALHA_BANCO", undefined, new Error(`${op}: ${e instanceof Error ? e.message : JSON.stringify(e)}`));
 
-/** Repositório com o cliente do próprio usuário: toda leitura e escrita passa pela RLS (fail-safe). */
-export function repositorioEnviosSupabase(db: Cliente): RepositorioEnvios {
+/**
+ * Leituras, registro e exclusão usam o cliente do próprio usuário (RLS).
+ * O estado da conta (status, análise, conferência) só é gravável pelo service role — o navegador
+ * não tem UPDATE na tabela — e toda escrita privilegiada filtra explicitamente por id + dono.
+ */
+export function repositorioEnviosSupabase(db: Cliente, admin: Cliente, usuarioId: string): RepositorioEnvios {
+  const doDono = () => admin.from("contas_enviadas");
   return {
     async buscar(id) {
       const { data, error } = await db.from("contas_enviadas").select("id, status, updated_at").eq("id", id).maybeSingle();
@@ -28,30 +34,36 @@ export function repositorioEnviosSupabase(db: Cliente): RepositorioEnvios {
       const { error } = await db.from("contas_enviadas").delete().eq("id", contaId);
       if (error) throw falhou("excluir", error);
     },
-    async reservarLeitura(id, agora, expiraAntes) {
-      // Um único UPDATE condicional: atômico mesmo com duas abas clicando ao mesmo tempo.
-      const { data, error } = await db.from("contas_enviadas")
-        .update({ status: "processando", erro: null, updated_at: agora.toISOString() })
-        .eq("id", id)
+    async reservarLeitura(id, _agora, expiraAntes) {
+      // Um único UPDATE condicional: atômico mesmo com duas abas. O token (fencing) impede que uma
+      // leitura expirada e retomada depois grave por cima da leitura nova.
+      const token = crypto.randomUUID();
+      const { data, error } = await doDono()
+        .update({ status: "processando", erro: null, reserva_leitura: token })
+        .eq("id", id).eq("user_id", usuarioId)
         .or(`status.neq.processando,updated_at.lt.${expiraAntes.toISOString()}`)
         .select("id");
       if (error) throw falhou("reservarLeitura", error);
-      return data.length === 1;
+      return data.length === 1 ? token : null;
     },
-    async concluirLeitura(id, a, agora) {
-      const { error } = await db.from("contas_enviadas").update({
+    async concluirLeitura(id, token, a) {
+      const { data, error } = await doDono().update({
         status: "concluida", numero_conta: a.numeroConta || null, paciente: a.paciente || null, convenio: a.convenio || null,
-        procedimento: a.procedimento || null, total_cobrado: a.totalCobrado, analise: a as unknown as Json, erro: null, updated_at: agora.toISOString(),
-      }).eq("id", id);
+        procedimento: a.procedimento || null, total_cobrado: a.totalCobrado === null ? null : arredondarCentavos(a.totalCobrado), analise: a as unknown as Json, erro: null, reserva_leitura: null,
+      }).eq("id", id).eq("user_id", usuarioId).eq("status", "processando").eq("reserva_leitura", token).select("id");
       if (error) throw falhou("concluirLeitura", error);
+      if (data.length !== 1) throw erro("EM_PROCESSAMENTO");
     },
-    async registrarFalha(id, mensagem, agora) {
-      const { error } = await db.from("contas_enviadas").update({ status: "erro", erro: mensagem, updated_at: agora.toISOString() }).eq("id", id);
+    async registrarFalha(id, token, mensagem) {
+      const { error } = await doDono().update({ status: "erro", erro: mensagem, reserva_leitura: null })
+        .eq("id", id).eq("user_id", usuarioId).eq("reserva_leitura", token);
       if (error) throw falhou("registrarFalha", error);
     },
     async salvarConferencia(id, c) {
-      const { error } = await db.from("contas_enviadas").update({ auditoria_documental: c as unknown as Json }).eq("id", id);
+      const { data, error } = await doDono().update({ auditoria_documental: c as unknown as Json })
+        .eq("id", id).eq("user_id", usuarioId).select("id");
       if (error) throw falhou("salvarConferencia", error);
+      if (data.length !== 1) throw erro("NAO_ENCONTRADO");
     },
   };
 }

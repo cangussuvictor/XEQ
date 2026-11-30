@@ -43,15 +43,16 @@ export async function lerConta(d: Dependencias, cmd: { contaId: string }): Promi
   const arquivos = await d.envios.listarArquivos(cmd.contaId);
   if (arquivos.length === 0) throw erro("NAO_ENCONTRADO", "Este envio não tem arquivos.");
   const agora = d.agora();
-  if (!(await d.envios.reservarLeitura(cmd.contaId, agora, limiteExpiracao(agora)))) throw erro("EM_PROCESSAMENTO");
+  const token = await d.envios.reservarLeitura(cmd.contaId, agora, limiteExpiracao(agora));
+  if (!token) throw erro("EM_PROCESSAMENTO");
   try {
     const partes = await lerEmPartes(arquivos, d.armazenamento, (p) => d.ia.lerParteConta(p));
     const analise = partes.length === 1 ? partes[0]! : consolidarLeituras(partes);
-    await d.envios.concluirLeitura(cmd.contaId, analise, d.agora());
+    await d.envios.concluirLeitura(cmd.contaId, token, analise);
     return analise;
   } catch (e) {
     const n = normalizarErro(e, "FALHA_IA");
-    await d.envios.registrarFalha(cmd.contaId, n.message, d.agora()).catch(() => undefined);
+    await d.envios.registrarFalha(cmd.contaId, token, n.message).catch(() => undefined);
     throw n;
   }
 }

@@ -15,7 +15,8 @@ const analiseVazia = (itens: AnaliseConta["itens"] = [], total: number | null = 
 const item = (descricao: string, valorTotal: number) => ({ descricao, categoria: "MAT", quantidade: 1, unidade: "UN", valorUnitario: valorTotal, valorTotal, pagina: null });
 
 function cenario(opts: { status?: string; atualizadoEm?: Date; arquivos?: number; falharIA?: ErroAplicacao } = {}) {
-  const estado = { status: opts.status ?? "enviado", atualizadoEm: opts.atualizadoEm ?? AGORA, analise: null as AnaliseConta | null, erro: null as string | null, conferencia: null as ConferenciaDocumental | null, existe: true, registrado: [] as unknown[] };
+  const estado = { status: opts.status ?? "enviado", atualizadoEm: opts.atualizadoEm ?? AGORA, analise: null as AnaliseConta | null, erro: null as string | null, conferencia: null as ConferenciaDocumental | null, existe: true, registrado: [] as unknown[], token: null as string | null };
+  let tokens = 0;
   const arquivos = Array.from({ length: opts.arquivos ?? 2 }, (_, i) => ({ nome: `f${i + 1}.jpg`, caminho: `${U}/${C}/0${i + 1}`, mime: "image/jpeg" }));
   let chamadasIA = 0;
   const envios: RepositorioEnvios = {
@@ -24,11 +25,11 @@ function cenario(opts: { status?: string; atualizadoEm?: Date; arquivos?: number
     registrar: async (_id, a) => { estado.registrado = a; },
     excluir: async () => { estado.existe = false; },
     reservarLeitura: async (_id, agora) => {
-      if (!podeReservar(estado.status, estado.atualizadoEm, agora)) return false;
-      estado.status = "processando"; estado.atualizadoEm = agora; return true;
+      if (!podeReservar(estado.status, estado.atualizadoEm, agora)) return null;
+      estado.status = "processando"; estado.atualizadoEm = agora; estado.token = `t${++tokens}`; return estado.token;
     },
-    concluirLeitura: async (_id, a) => { estado.status = "concluida"; estado.analise = a; },
-    registrarFalha: async (_id, m) => { estado.status = "erro"; estado.erro = m; },
+    concluirLeitura: async (_id, t, a) => { if (t !== estado.token) throw erro("EM_PROCESSAMENTO"); estado.status = "concluida"; estado.analise = a; },
+    registrarFalha: async (_id, t, m) => { if (t !== estado.token) return; estado.status = "erro"; estado.erro = m; },
     salvarConferencia: async (_id, c) => { estado.conferencia = c; },
   };
   const d: Dependencias = {

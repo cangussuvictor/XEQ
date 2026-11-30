@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { arredondarPrecoUnitario } from "@/modules/shared/dinheiro";
 import { type Cirurgia, type Documento, type Registro } from "@/lib/cruzamento";
 
 export interface Conferencia { lote: string; serie: string; registroAnvisa: string; confere: boolean; em: string }
@@ -32,7 +33,7 @@ async function carregar(): Promise<CirurgiaSalva[]> {
 
 export async function inserirRegistros(cirurgiaId: string, registros: Registro[]) {
   const { error } = await supabase.from("registros").insert(registros.map((r) => ({
-    cirurgia_id: cirurgiaId, descricao: r.descricao, categoria: r.categoria, preco_unit: r.precoUnit, esperado: r.esperado, qtd: r.qtd,
+    cirurgia_id: cirurgiaId, descricao: r.descricao, categoria: r.categoria, preco_unit: arredondarPrecoUnitario(r.precoUnit), esperado: r.esperado, qtd: r.qtd,
     etiqueta_lote: r.etiqueta?.lote ?? null, etiqueta_serie: r.etiqueta?.serie ?? null, etiqueta_registro: r.etiqueta?.registroAnvisa ?? null,
   })));
   if (error) throw error;
@@ -50,9 +51,8 @@ export async function criarCirurgia(c: { codigo: string; paciente: string; conve
 }
 
 export async function salvarQuantidade(r: RegistroSalvo, doc: Documento, valor: number | null) {
-  const qtd = { ...r.qtd };
-  if (valor === null) delete qtd[doc]; else qtd[doc] = valor;
-  const { error } = await supabase.from("registros").update({ qtd }).eq("id", r.id);
+  // Atômico no banco: altera só a chave deste documento, sem sobrescrever edições simultâneas de outros.
+  const { error } = await supabase.rpc("definir_quantidade_registro", { p_registro_id: r.id, p_documento: doc, p_valor: valor as number });
   if (error) throw error;
 }
 

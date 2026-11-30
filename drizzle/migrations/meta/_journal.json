@@ -36,6 +36,27 @@
       "when": 1796068431296,
       "tag": "0004_registrar_envio_transacional",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796068875222,
+      "tag": "0005_endurecer_integridade_concorrencia",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796068935049,
+      "tag": "0006_indice_conferencias_dono",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796069031416,
+      "tag": "0007_remover_fk_simples_redundantes",
+      "breakpoints": true
     }
   ]
 }

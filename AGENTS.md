@@ -46,3 +46,8 @@ use the editor.
 - AI Gateway calls live only in src/modules/ai-processing/infrastructure/gateway.server.ts; bump VERSAO_PROMPT when a prompt changes and VERSAO_REGRAS (auditoria-documental.ts) when audit rules change.
 - Envio registration is transactional via the registrar_envio_conta RPC; reading reserves atomically (10-min expiry) — never update status unconditionally.
 - Do not create folders for bounded contexts without a real use case.
+- Account state (status, analysis, conference, totals) is server-owned: browser role has no UPDATE on contas_enviadas/arquivos_conta; server writes use supabaseAdmin always filtered by id + user_id — why: RLS alone let the browser forge an analysis (ADR-0004).
+- Child rows use composite FKs (parent_id, user_id) so owners can never mix, even via service role; user_id is immutable by trigger.
+- Money: NUMERIC with fixed scale (totals 2, unit price 4), half-up rounding via src/modules/shared/dinheiro.ts before writing.
+- Concurrent writes are single conditional UPDATEs or atomic RPCs (reading fencing token reserva_leitura, definir_quantidade_registro); DB tests live in supabase/tests/integridade.sql (run via run_sql, self-rolling-back).
+
