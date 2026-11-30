@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, FileText, LoaderCircle, LockKeyhole, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
@@ -27,6 +28,7 @@ export function UploadConta() {
   const [processandoId, setProcessandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const analisar = useServerFn(analisarConta);
+  const queryClient = useQueryClient();
 
   const carregar = useCallback(async () => {
     const { data, error: erroLista } = await supabase
@@ -65,6 +67,7 @@ export function UploadConta() {
       setErro(e instanceof Error ? e.message : "Não foi possível analisar a conta.");
     } finally {
       await carregar();
+      await queryClient.invalidateQueries({ queryKey: ["conta-base"] });
       setProcessandoId(null);
     }
   }

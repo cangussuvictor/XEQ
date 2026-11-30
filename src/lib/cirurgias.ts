@@ -1,13 +1,12 @@
 import { queryOptions } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { cirurgias as exemplos, type Cirurgia, type Documento, type Registro } from "@/lib/cruzamento";
+import { type Cirurgia, type Documento, type Registro } from "@/lib/cruzamento";
 
 export interface Conferencia { lote: string; serie: string; registroAnvisa: string; confere: boolean; em: string }
 export type RegistroSalvo = Registro & { id: string; ultimaConferencia?: Conferencia };
 export type CirurgiaSalva = Omit<Cirurgia, "registros"> & { codigo: string; registros: RegistroSalvo[] };
 
 const dataBr = (iso: string) => iso.split("-").reverse().join("/");
-const dataIso = (br: string) => br.split("/").reverse().join("-");
 
 async function carregar(): Promise<CirurgiaSalva[]> {
   const { data, error } = await supabase
@@ -31,18 +30,6 @@ async function carregar(): Promise<CirurgiaSalva[]> {
   }));
 }
 
-/** Na primeira vez, grava as cirurgias de exemplo para o usuário ter por onde começar. */
-async function semearExemplos() {
-  for (const c of exemplos) {
-    const { data, error } = await supabase.from("cirurgias").insert({
-      codigo: c.id, paciente: c.paciente, convenio: c.convenio, procedimento: c.procedimento,
-      cirurgiao: c.cirurgiao, anestesista: c.anestesista, data: dataIso(c.data),
-    }).select("id").single();
-    if (error) throw error;
-    await inserirRegistros(data.id, c.registros);
-  }
-}
-
 export async function inserirRegistros(cirurgiaId: string, registros: Registro[]) {
   const { error } = await supabase.from("registros").insert(registros.map((r) => ({
     cirurgia_id: cirurgiaId, descricao: r.descricao, categoria: r.categoria, preco_unit: r.precoUnit, esperado: r.esperado, qtd: r.qtd,
@@ -53,12 +40,7 @@ export async function inserirRegistros(cirurgiaId: string, registros: Registro[]
 
 export const cirurgiasQuery = queryOptions({
   queryKey: ["cirurgias"],
-  queryFn: async () => {
-    const lista = await carregar();
-    if (lista.length > 0) return lista;
-    await semearExemplos();
-    return carregar();
-  },
+  queryFn: carregar,
 });
 
 export async function criarCirurgia(c: { codigo: string; paciente: string; convenio: string; procedimento: string; cirurgiao: string; anestesista: string; data: string }) {
