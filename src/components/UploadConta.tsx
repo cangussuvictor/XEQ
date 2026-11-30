@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { analisarConta } from "@/lib/contas.functions";
 import { brl } from "@/lib/xeq";
+import { AuditoriaDocumental } from "@/components/AuditoriaDocumental";
 import { erroArquivosConta, MAXIMO_ARQUIVOS_CONTA, type AnaliseConta } from "@/lib/upload-conta";
 
 type ArquivoConta = Tables<"arquivos_conta">;
@@ -284,6 +285,7 @@ export function UploadConta() {
                     {selecionada.status === "enviado" && (
                       <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Iniciar leitura consolidada</button>
                     )}
+                    {selecionada.status === "concluida" && <AuditoriaDocumental key={selecionada.id} contaId={selecionada.id} salva={selecionada.auditoria_documental} onAtualizada={carregar} />}
                     {analise && (
                       <div className="mt-5">
                         <div className="flex items-center gap-2 text-sm text-primary"><CheckCircle2 className="size-4" /> {analise.resumo || `${analise.itens.length} itens identificados na conta completa.`}</div>

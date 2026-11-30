@@ -141,6 +141,7 @@ export type Database = {
       contas_enviadas: {
         Row: {
           analise: Json | null
+          auditoria_documental: Json | null
           caminho_arquivo: string
           convenio: string | null
           created_at: string
@@ -159,6 +160,7 @@ export type Database = {
         }
         Insert: {
           analise?: Json | null
+          auditoria_documental?: Json | null
           caminho_arquivo: string
           convenio?: string | null
           created_at?: string
@@ -177,6 +179,7 @@ export type Database = {
         }
         Update: {
           analise?: Json | null
+          auditoria_documental?: Json | null
           caminho_arquivo?: string
           convenio?: string | null
           created_at?: string

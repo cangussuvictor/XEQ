@@ -3,6 +3,7 @@ import type { Json } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { juntarLeituras, tiposDocumento, tiposItem, type LeituraDocumental } from "@/lib/auditoria-documental";
 import { consolidarLeituras, dividirEmLotes, type AnaliseConta } from "@/lib/upload-conta";
 
 const analiseSchema = z.object({
@@ -157,5 +158,86 @@ export const analisarConta = createServerFn({ method: "POST" })
         status: "erro", erro: mensagem, updated_at: new Date().toISOString(),
       }).eq("id", conta.id);
       throw new Error(mensagem);
+    }
+  });
+
+const registroSchema = z.object({
+  documento: z.enum(tiposDocumento), item: z.string(), tipoItem: z.enum(tiposItem),
+  quantidade: z.number().nullable(), unidade: z.string(), valorUnitario: z.number().nullable(),
+  lote: z.string(), serie: z.string(), registroAnvisa: z.string(),
+});
+const leituraSchema = z.object({
+  paciente: z.string(), convenio: z.string(), procedimento: z.string(),
+  documentos: z.array(z.object({ arquivo: z.number().int(), tipo: z.enum(tiposDocumento), observacao: z.string() })),
+  registros: z.array(registroSchema),
+  falhasObservadas: z.array(z.string()),
+});
+
+const str = { type: "string" } as const;
+const numOuNulo = { type: ["number", "null"] } as const;
+
+/** Identifica cada folha (descrição cirúrgica, ficha anestésica, farmácia, prescrição, conta…) e o que cada uma registra. */
+export const lerDocumentosConta = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }): Promise<LeituraDocumental> => {
+    const { data: arquivos, error } = await context.supabase
+      .from("arquivos_conta").select("*").eq("conta_id", data.id).order("ordem", { ascending: true });
+    if (error || !arquivos?.length) throw new Error("Arquivos do envio não encontrados.");
+    const lotes = dividirEmLotes(arquivos);
+    const lerLote = async (lote: typeof arquivos, n: number): Promise<LeituraDocumental> => {
+      const inicio = n * lotes[0]!.length;
+      const conteudo: ConteudoDocumento[] = [{ type: "input_text", text:
+        `Parte ${n + 1} de ${lotes.length} dos documentos de UM paciente (arquivos ${inicio + 1} a ${inicio + lote.length} de ${arquivos.length}). ` +
+        `Para cada arquivo, identifique o tipo de documento: Conta (conta hospitalar com valores), Gasto de sala, Descrição cirúrgica, Ficha anestésica, Farmácia (dispensação), Ficha de enfermagem, OPME (registro da ala de OPME), Etiqueta OPME, Prescrição, Checagem/aprazamento (horários checados com carimbo da técnica), Evolução, Nutrição, Fisioterapia, Exames, Outro. ` +
+        `Depois liste em registros TUDO que cada documento registra como usado, administrado, dispensado, implantado, realizado ou cobrado: medicamentos, anestésicos, fios, materiais, OPME, dietas, gases, exames, procedimentos, taxas e diárias. Um registro por item por documento, com a quantidade total daquele documento. ` +
+        `Em "item" use um nome padronizado igual em todos os documentos: princípio ativo para medicamentos (ex.: "FENTANIL"), nome genérico com medida para materiais (ex.: "TROCATER 10MM", "CLIP HEMOLOK"). ` +
+        `Na Descrição cirúrgica, liste cada material, OPME, fio e anestésico citado no texto. Em Checagem/aprazamento conte só horários checados com carimbo. Em Prescrição calcule a quantidade pela dose e pelos horários (ex.: 12/12h por 5 dias = 10). ` +
+        `valorUnitario só quando impresso (normalmente na Conta). Lote, série e registro ANVISA só se legíveis (etiquetas). Use string vazia e null quando ausente. ` +
+        `Em falhasObservadas aponte rasuras, campos ilegíveis, falta de carimbo/assinatura ou itens citados sem quantidade. Não invente nada.` }];
+      for (const [j, a] of lote.entries()) {
+        const { data: blob, error: e } = await context.supabase.storage.from("contas-hospitalares").download(a.caminho_arquivo);
+        if (e || !blob) throw new Error(`Não foi possível abrir o arquivo ${a.nome_arquivo}.`);
+        const url = `data:${a.tipo_mime};base64,${Buffer.from(await blob.arrayBuffer()).toString("base64")}`;
+        conteudo.push({ type: "input_text", text: `Arquivo ${inicio + j + 1}: ${a.nome_arquivo}` });
+        conteudo.push(a.tipo_mime === "application/pdf"
+          ? { type: "input_file", filename: a.nome_arquivo, file_data: url }
+          : { type: "input_image", image_url: url, detail: "high" });
+      }
+      const r = await generateResponse({
+        model: "openai/gpt-6.1-terra",
+        instructions: "Você é auditor de contas hospitalares de convênio. Leia cada folha do prontuário e da conta com fidelidade; nunca invente itens, quantidades ou preços.",
+        input: [{ role: "user", content: conteudo }],
+        text: { format: { type: "json_schema", name: "documentos_paciente", strict: true, schema: {
+          type: "object", additionalProperties: false,
+          required: ["paciente", "convenio", "procedimento", "documentos", "registros", "falhasObservadas"],
+          properties: {
+            paciente: str, convenio: str, procedimento: str,
+            documentos: { type: "array", items: { type: "object", additionalProperties: false, required: ["arquivo", "tipo", "observacao"],
+              properties: { arquivo: { type: "integer" }, tipo: { type: "string", enum: [...tiposDocumento] }, observacao: str } } },
+            registros: { type: "array", items: { type: "object", additionalProperties: false,
+              required: ["documento", "item", "tipoItem", "quantidade", "unidade", "valorUnitario", "lote", "serie", "registroAnvisa"],
+              properties: { documento: { type: "string", enum: [...tiposDocumento] }, item: str, tipoItem: { type: "string", enum: [...tiposItem] },
+                quantidade: numOuNulo, unidade: str, valorUnitario: numOuNulo, lote: str, serie: str, registroAnvisa: str } } },
+            falhasObservadas: { type: "array", items: str },
+          },
+        } } },
+      });
+      const texto = r.output.flatMap((o) => (o.type === "message" ? o.content : [])).map((c) => (c.type === "output_text" ? c.text : "")).join("");
+      return leituraSchema.parse(JSON.parse(texto));
+    };
+    try {
+      const partes: LeituraDocumental[] = [];
+      for (let n = 0; n < lotes.length; n += 2) partes.push(...await Promise.all(lotes.slice(n, n + 2).map((l, k) => lerLote(l, n + k))));
+      const leitura = juntarLeituras(partes);
+      const { error: e } = await context.supabase.from("contas_enviadas")
+        .update({ auditoria_documental: { leitura, em: new Date().toISOString() } as unknown as Json }).eq("id", data.id);
+      if (e) throw e;
+      return leitura;
+    } catch (e) {
+      console.error("lerDocumentosConta", e);
+      throw new Error(e instanceof GatewayError && e.httpStatus === 402
+        ? "Créditos de IA esgotados. Os arquivos continuam salvos."
+        : "Não foi possível conferir os documentos. Os arquivos continuam salvos; tente novamente.");
     }
   });
