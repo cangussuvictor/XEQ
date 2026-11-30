@@ -45,3 +45,19 @@ describe("upload de conta hospitalar", () => {
     ])).toContain("pagina-2.jpg");
   });
 });
+
+import { consolidarLeituras, dividirEmLotes } from "@/lib/upload-conta";
+describe("conta lida em partes", () => {
+  const item = (descricao: string, q: number, t: number) => ({ descricao, categoria: "", quantidade: q, unidade: "", valorUnitario: null, valorTotal: t, pagina: null });
+  const parte = (itens: ReturnType<typeof item>[], total: number | null, paciente = "") => ({ numeroConta: "", paciente, convenio: "", procedimento: "", totalCobrado: total, resumo: "", itens, alertas: [] });
+  it("13 fotos viram 5 lotes", () => expect(dividirEmLotes(Array.from({ length: 13 })).map((l) => l.length)).toEqual([3, 3, 3, 3, 1]));
+  it("item repetido em fotos sobrepostas entra uma vez; repetido na mesma parte fica", () => {
+    const r = consolidarLeituras([
+      parte([item("Dipirona", 1, 5), item("Dipirona", 1, 5)], null, "X"),
+      parte([item("dipirona ", 1, 5), item("Soro", 2, 10)], 20),
+    ]);
+    expect(r.itens.map((i) => i.descricao)).toEqual(["Dipirona", "Dipirona", "Soro"]);
+    expect(r.paciente).toBe("X");
+    expect(r.totalCobrado).toBe(20);
+  });
+});

@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
+import type { Json } from "@/integrations/supabase/types";
 import { z } from "zod";
 import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type { AnaliseConta } from "@/lib/upload-conta";
+import { consolidarLeituras, dividirEmLotes, type AnaliseConta } from "@/lib/upload-conta";
 
 const analiseSchema = z.object({
   numeroConta: z.string(),
@@ -58,12 +59,16 @@ export const analisarConta = createServerFn({ method: "POST" })
         caminho_arquivo: conta.caminho_arquivo,
         tipo_mime: conta.tipo_mime,
       }];
+      const lotes = dividirEmLotes(documentos);
+      const lerLote = async (lote: typeof documentos, n: number): Promise<AnaliseConta> => {
+      const inicio = n * lotes[0]!.length;
       const conteudo: ConteudoDocumento[] = [{
         type: "input_text",
-        text: `Esta única conta hospitalar fechada está distribuída em ${documentos.length} arquivo(s). Analise todos em conjunto antes de responder. As fotos podem representar páginas diferentes ou partes sobrepostas da mesma página: não duplique itens repetidos e não some cabeçalhos ou totais parciais como se fossem novas cobranças. Extraia fielmente os dados desta conta hospitalar brasileira. Transcreva os itens cobrados, quantidades, unidades, valores unitários e totais exatamente como estão nos documentos, sem calcular valores ausentes e sem usar conhecimento externo. O totalCobrado deve ser o total final da conta completa, informado uma única vez. Não associe nenhum valor à Brasíndice: a origem dos preços é somente a própria conta. Use string vazia para campos textuais ausentes e null para números ou páginas não identificados. Nos alertas, aponte apenas inconsistências aritméticas ou campos ilegíveis observáveis; não invente divergências clínicas.`,
+        text: `Esta é a parte ${n + 1} de ${lotes.length} de uma única conta hospitalar fechada (arquivos ${inicio + 1} a ${inicio + lote.length} de ${documentos.length}). Analise os arquivos desta parte em conjunto. As fotos podem representar páginas diferentes ou partes sobrepostas da mesma página: não duplique itens repetidos e não some cabeçalhos ou totais parciais como se fossem novas cobranças. Extraia fielmente os dados desta conta hospitalar brasileira. Transcreva os itens cobrados, quantidades, unidades, valores unitários e totais exatamente como estão nos documentos, sem calcular valores ausentes e sem usar conhecimento externo. Preencha totalCobrado somente se o total final da conta aparecer nesta parte; caso contrário use null. Cabeçalho (paciente, convênio, número) só se visível nesta parte. Não associe nenhum valor à Brasíndice: a origem dos preços é somente a própria conta. Use string vazia para campos textuais ausentes e null para números ou páginas não identificados. Nos alertas, aponte apenas inconsistências aritméticas ou campos ilegíveis observáveis; não invente divergências clínicas.`,
       }];
 
-      for (const [indice, arquivo] of documentos.entries()) {
+      for (const [j, arquivo] of lote.entries()) {
+        const indice = inicio + j;
         const { data: blob, error: erroDownload } = await context.supabase.storage
           .from("contas-hospitalares")
           .download(arquivo.caminho_arquivo);
@@ -122,7 +127,14 @@ export const analisarConta = createServerFn({ method: "POST" })
         .flatMap((o) => (o.type === "message" ? o.content : []))
         .map((c) => (c.type === "output_text" ? c.text : ""))
         .join("");
-      const analise = analiseSchema.parse(JSON.parse(texto));
+      return analiseSchema.parse(JSON.parse(texto));
+      };
+      const partes: AnaliseConta[] = [];
+      // Duas partes por vez: evita estourar memória/tempo com contas de muitas fotos.
+      for (let n = 0; n < lotes.length; n += 2) {
+        partes.push(...await Promise.all(lotes.slice(n, n + 2).map((l, k) => lerLote(l, n + k))));
+      }
+      const analise = lotes.length === 1 ? partes[0]! : consolidarLeituras(partes);
       const { error: erroSalvar } = await context.supabase.from("contas_enviadas").update({
         status: "concluida",
         numero_conta: analise.numeroConta || null,
@@ -130,7 +142,7 @@ export const analisarConta = createServerFn({ method: "POST" })
         convenio: analise.convenio || null,
         procedimento: analise.procedimento || null,
         total_cobrado: analise.totalCobrado,
-        analise,
+        analise: analise as unknown as Json,
         erro: null,
         updated_at: new Date().toISOString(),
       }).eq("id", conta.id);

@@ -272,6 +272,12 @@ export function UploadConta() {
                         <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="ml-2 font-medium underline disabled:opacity-50">Tentar novamente</button>
                       </div>
                     )}
+                    {selecionada.status === "processando" && processandoId !== selecionada.id && Date.now() - new Date(selecionada.updated_at).getTime() > 3 * 60_000 && (
+                      <div className="mt-4 rounded-md bg-muted p-3 text-sm">
+                        A leitura desta conta foi interrompida. Todos os arquivos continuam salvos.
+                        <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="ml-2 font-medium underline disabled:opacity-50">Retomar leitura</button>
+                      </div>
+                    )}
                     {selecionada.status === "enviado" && (
                       <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Iniciar leitura consolidada</button>
                     )}
