@@ -5,19 +5,36 @@ import type { AnaliseConta, ItemContaLida } from "@/lib/upload-conta";
 /** A conta real que serve de base: a última conta concluída com mais arquivos (a conta fechada completa). */
 export interface ContaBase { id: string; arquivos: number; enviadaEm: string; analise: AnaliseConta }
 
-export const contaBaseQuery = queryOptions({
-  queryKey: ["conta-base"],
-  queryFn: async (): Promise<ContaBase | null> => {
+export interface ContaResumo { id: string; arquivos: number; enviadaEm: string; rotulo: string; total: number | null }
+
+/** Lista leve das contas concluídas (sem o JSON da análise), mais arquivos primeiro. */
+export const contasListaQuery = queryOptions({
+  queryKey: ["conta-base", "lista"],
+  queryFn: async (): Promise<ContaResumo[]> => {
     const { data, error } = await supabase
       .from("contas_enviadas")
-      .select("id, created_at, analise, arquivos_conta(id)")
+      .select("id, created_at, procedimento, convenio, total_cobrado, nome_arquivo, arquivos_conta(id)")
       .eq("status", "concluida")
+      .not("analise", "is", null)
       .order("created_at", { ascending: false });
     if (error) throw error;
-    const melhor = [...data].filter((c) => c.analise)
-      .sort((a, b) => b.arquivos_conta.length - a.arquivos_conta.length)[0];
-    if (!melhor) return null;
-    return { id: melhor.id, arquivos: melhor.arquivos_conta.length, enviadaEm: melhor.created_at, analise: melhor.analise as unknown as AnaliseConta };
+    return data
+      .map((c) => ({
+        id: c.id, arquivos: c.arquivos_conta.length, enviadaEm: c.created_at,
+        rotulo: [c.procedimento, c.convenio].filter(Boolean).join(" · ") || c.nome_arquivo,
+        total: c.total_cobrado === null ? null : Number(c.total_cobrado),
+      }))
+      .sort((x, y) => y.arquivos - x.arquivos);
+  },
+});
+
+export const contaQuery = (id: string) => queryOptions({
+  queryKey: ["conta-base", "conta", id],
+  queryFn: async (): Promise<ContaBase> => {
+    const { data, error } = await supabase
+      .from("contas_enviadas").select("id, created_at, analise, arquivos_conta(id)").eq("id", id).single();
+    if (error) throw error;
+    return { id: data.id, arquivos: data.arquivos_conta.length, enviadaEm: data.created_at, analise: data.analise as unknown as AnaliseConta };
   },
 });
 
