@@ -22,15 +22,15 @@ export const Route = createFileRoute("/_authenticated/auditoria")({
 
 function Auditoria() {
   return (
-    <Shell title="Auditoria de contas" subtitle="Cada item registrado nos documentos clínicos é conferido contra o que foi cobrado (fee for service).">
+    <Shell title="Contas" subtitle="Envie a conta e os documentos. A XEQ confere o que foi usado contra o que foi cobrado.">
       <UploadConta />
       <ComContaBase>{(c) => {
         const r = resumirConta(c.analise);
         return (<>
           <AlertasConta analise={c.analise} />
-          <section className="rounded-lg border bg-card p-5">
-            <h2 className="font-medium">Divergências de cálculo na conta</h2>
-            <p className="mt-1 mb-4 text-xs text-muted-foreground">Itens em que o total impresso difere de quantidade × valor unitário. Confirme se é taxa/ajuste contratual do convênio ou erro de lançamento.</p>
+          <details className="group rounded-xl border bg-card p-6">
+            <summary className="cursor-pointer list-none font-medium">Divergências de cálculo <span className="ml-1 text-sm font-normal text-muted-foreground">({r.divergencias.length}) · ver detalhes</span></summary>
+            <p className="mt-4 mb-4 text-xs text-muted-foreground">Itens em que o total impresso difere de quantidade × valor unitário. Confirme se é taxa/ajuste contratual do convênio ou erro de lançamento.</p>
             <OrigemConta c={c} />
             {r.naoIdentificado !== null && Math.abs(r.naoIdentificado) > 0.01 && (
               <p className="mb-4 rounded-md bg-destructive/5 p-3 text-sm text-destructive">Os itens lidos somam {brl(r.somaItens)}, mas o total da conta é {brl(r.totalConta ?? 0)}: {brl(r.naoIdentificado)} não foram identificados item a item (páginas ilegíveis, honorários ou grupos não fotografados).</p>
@@ -51,7 +51,7 @@ function Auditoria() {
                 </tbody>
               </table>
             </div>
-          </section>
+          </details>
         </>);
       }}</ComContaBase>
     </Shell>

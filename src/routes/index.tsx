@@ -46,18 +46,17 @@ function Painel() {
       return (
         <>
           <OrigemConta c={c} />
-          <AlertasConta analise={c.analise} limite={5} />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} />
-            <Kpi label="Itens lidos" value={String(c.analise.itens.length)} hint={`Somam ${brl(r.somaItens)}`} />
-            <Kpi label="Não identificado nos itens" value={r.naoIdentificado === null ? "—" : brl(r.naoIdentificado)} tone="loss" hint="Total da conta menos itens lidos" />
-            <Kpi label="Cálculos divergentes" value={String(r.divergencias.length)} hint={`Total ≠ qtd × unitário · ${brl(somaDif)}`} />
+          <AlertasConta analise={c.analise} limite={3} />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} hint={`${c.analise.itens.length} itens lidos`} />
+            <Kpi label="Não identificado" value={r.naoIdentificado === null ? "—" : brl(r.naoIdentificado)} tone="loss" hint="Total menos itens lidos" />
+            <Kpi label="Cálculos divergentes" value={String(r.divergencias.length)} hint={brl(somaDif)} />
           </div>
-          <section className="mt-6 rounded-lg border bg-card p-5">
-            <h2 className="mb-4 font-medium">Composição da conta por grupo</h2>
+          <section className="rounded-xl border bg-card p-6">
+            <h2 className="mb-5 font-medium">Composição da conta</h2>
             <Barras dados={r.porGrupo} />
           </section>
-          <Link to="/auditoria" className="mt-6 inline-block text-sm font-medium text-primary hover:underline">Ver itens e divergências →</Link>
+          <Link to="/auditoria" className="inline-block text-sm font-medium text-primary hover:underline">Ver detalhes da conta →</Link>
         </>
       );
     }}</ComContaBase>
@@ -66,7 +65,7 @@ function Painel() {
 
 function Index() {
   return (
-    <Shell title="Visão geral" subtitle="Tudo que foi usado no prontuário deve estar na conta do paciente.">
+    <Shell title="Início" subtitle="Tudo que foi usado no prontuário deve estar na conta do paciente.">
       <ClientOnly fallback={null}><Painel /></ClientOnly>
     </Shell>
   );

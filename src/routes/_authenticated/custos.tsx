@@ -20,7 +20,7 @@ export const Route = createFileRoute("/_authenticated/custos")({
 
 function Custos() {
   return (
-    <Shell title="Custo por procedimento" subtitle="Consumo real das contas analisadas — base para precificar cirurgias em pacote.">
+    <Shell title="Custos" subtitle="Consumo real das contas analisadas, base para cirurgias em pacote.">
       <ComContaBase>{(c) => {
         const r = resumirConta(c.analise);
         const itens = [...c.analise.itens].sort((a, b) => (b.valorTotal ?? 0) - (a.valorTotal ?? 0));
@@ -33,7 +33,7 @@ function Custos() {
               <Kpi label="Valor da conta" value={r.totalConta === null ? brl(r.somaItens) : brl(r.totalConta)} hint="Valor cobrado, não custo do hospital" />
             </div>
             <div className="mt-6 grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-              <section className="rounded-lg border bg-card p-5">
+              <section className="rounded-xl border bg-card p-5">
                 <h2 className="mb-4 font-medium">Composição por grupo</h2>
                 {r.porGrupo.map((g) => (
                   <div key={g.grupo} className="mb-3">
@@ -42,7 +42,7 @@ function Custos() {
                   </div>
                 ))}
               </section>
-              <section className="overflow-x-auto rounded-lg border bg-card p-5">
+              <section className="overflow-x-auto rounded-xl border bg-card p-5">
                 <h2 className="mb-4 font-medium">Consumo da conta</h2>
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Insumo</th><th className="pr-3">Grupo</th><th className="pr-3 text-right">Qtd.</th><th className="text-right">Valor</th></tr></thead>

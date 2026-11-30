@@ -31,13 +31,13 @@ function Cruzamento() {
   const [nova, setNova] = useState(false);
   const c = cirurgias.find((x) => x.id === sel) ?? cirurgias[0];
   if (!c || nova) return (
-    <Shell title="Cruzamento de documentos" subtitle="Cadastre a cirurgia para cruzar os documentos.">
+    <Shell title="Cirurgia" subtitle="Cadastre a cirurgia para cruzar os documentos.">
       <NovaCirurgia onCriada={(id) => { setSel(id); setNova(false); }} onCancelar={cirurgias.length ? () => setNova(false) : undefined} />
     </Shell>
   );
   const divs = divergenciasCirurgia(c);
   return (
-    <Shell title="Cruzamento de documentos" subtitle="Primeira etapa da auditoria cirúrgica: os cinco documentos-chave precisam bater entre si.">
+    <Shell title="Cirurgia" subtitle="Os cinco documentos-chave da cirurgia precisam bater entre si.">
       <div className="grid gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
         <ul className="space-y-2">
           <li><Button className="w-full" variant="outline" onClick={() => setNova(true)}>+ Nova cirurgia</Button></li>
@@ -53,7 +53,7 @@ function Cruzamento() {
           ))}
         </ul>
         <div className="space-y-4 min-w-0">
-          <section className="rounded-lg border bg-card p-5">
+          <section className="rounded-xl border bg-card p-5">
             <h2 className="font-medium">{c.procedimento}</h2>
             <p className="text-xs text-muted-foreground">{c.paciente} · {c.convenio} · Cirurgião {c.cirurgiao} · Anestesista {c.anestesista}</p>
             <h3 className="text-sm font-medium mt-5 mb-2">Divergências encontradas</h3>
@@ -70,7 +70,7 @@ function Cruzamento() {
             )}
           </section>
           {c.registros.some((r) => r.etiqueta) && (
-            <section className="rounded-lg border bg-card p-5">
+            <section className="rounded-xl border bg-card p-5">
               <h3 className="text-sm font-medium">Etiquetas de OPME</h3>
               <p className="text-xs text-muted-foreground mb-3">Envie a foto da etiqueta guardada: lote, série e registro ANVISA são lidos e conferidos com o registro da ala de OPME.</p>
               <div className="space-y-3">
@@ -78,7 +78,7 @@ function Cruzamento() {
               </div>
             </section>
           )}
-          <section className="rounded-lg border bg-card p-5">
+          <section className="rounded-xl border bg-card p-5">
             <h3 className="text-sm font-medium mb-3">Quantidade registrada em cada documento</h3>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
@@ -180,7 +180,7 @@ function NovaCirurgia({ onCriada, onCancelar }: { onCriada: (id: string) => void
   });
   const campos: [keyof typeof f, string][] = [["codigo", "Código / atendimento"], ["paciente", "Paciente"], ["convenio", "Convênio"], ["procedimento", "Procedimento"], ["cirurgiao", "Cirurgião"], ["anestesista", "Anestesista"]];
   return (
-    <form className="max-w-xl rounded-lg border bg-card p-5 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
+    <form className="max-w-xl rounded-xl border bg-card p-5 grid gap-3 sm:grid-cols-2" onSubmit={(e) => { e.preventDefault(); m.mutate(); }}>
       {campos.map(([k, l]) => (
         <label key={k} className="grid gap-1 text-sm">{l}<Input required={k === "codigo" || k === "paciente" || k === "procedimento"} value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></label>
       ))}

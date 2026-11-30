@@ -27,7 +27,7 @@ const paraDataUrl = (f: File) => new Promise<string>((ok, erro) => {
 
 function Enfermaria() {
   return (
-    <Shell title="Cruzamento na enfermaria" subtitle="Seguimento do paciente: prescrição × farmácia × técnica × aprazamento com carimbo × conta.">
+    <Shell title="Enfermaria" subtitle="Prescrição, farmácia, técnica e aprazamento com carimbo conferidos contra a conta.">
       <ComContaBase>{(c) => <Medicacoes c={c} />}</ComContaBase>
     </Shell>
   );
@@ -47,7 +47,7 @@ function Medicacoes({ c }: { c: ContaBase }) {
         <Kpi label="Medicações cobradas" value={String(meds.length)} hint={`${nomes.length} medicamentos diferentes`} />
         <Kpi label="Valor em medicações" value={brl(total)} hint="Conforme impresso na conta" />
       </div>
-      <section className="mb-4 rounded-lg border bg-card p-5">
+      <section className="mb-4 rounded-xl border bg-card p-5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
           <p className="min-w-0 text-sm text-muted-foreground">Para cruzar com prescrição e aprazamento com carimbo, envie o prontuário impresso deste paciente.</p>
           <label className="shrink-0 cursor-pointer rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-muted">
@@ -59,7 +59,7 @@ function Medicacoes({ c }: { c: ContaBase }) {
         {m.data?.erro && <p className="mt-2 text-sm text-destructive">{m.data.erro}</p>}
         {m.isError && <p className="mt-2 text-sm text-destructive">Não foi possível ler o prontuário. Tente novamente.</p>}
       </section>
-      <section className="overflow-x-auto rounded-lg border bg-card p-5">
+      <section className="overflow-x-auto rounded-xl border bg-card p-5">
         <h3 className="mb-3 text-sm font-medium">Medicações da conta</h3>
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Medicação</th><th className="pr-3">Dia</th><th className="pr-3 text-right">Cobrado</th><th className="pr-3 text-right">Valor</th><th className="text-right">Aprazamento c/ carimbo</th></tr></thead>

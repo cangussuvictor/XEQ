@@ -59,7 +59,7 @@ function Auth() {
 
   return (
     <div className="min-h-screen grid place-items-center p-5 bg-background">
-      <div className="w-full max-w-sm rounded-lg border bg-card p-6">
+      <div className="w-full max-w-sm rounded-xl border bg-card p-6">
         <div className="font-mono text-2xl font-semibold">XEQ<span className="text-muted-foreground">.</span></div>
         <h1 className="text-lg font-medium mt-4">{modo === "entrar" ? "Entrar" : "Criar conta"}</h1>
         <p className="text-sm text-muted-foreground mb-5">Os dados das cirurgias auditadas ficam salvos na sua conta.</p>

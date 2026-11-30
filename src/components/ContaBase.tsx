@@ -9,7 +9,7 @@ export function ComContaBase({ children }: { children: (c: ContaBase) => ReactNo
   if (q.isPending) return <p className="text-sm text-muted-foreground" role="status">Carregando a conta analisada…</p>;
   if (q.isError) return <p className="text-sm text-destructive">Não foi possível carregar a conta analisada.</p>;
   if (!q.data) return (
-    <div className="rounded-lg border bg-card p-5 text-sm">
+    <div className="rounded-xl border bg-card p-5 text-sm">
       Nenhuma conta real analisada ainda. <Link to="/auditoria" className="font-medium text-primary underline">Envie as fotos da conta em Auditoria de contas</Link>.
     </div>
   );
