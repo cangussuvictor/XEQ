@@ -5,7 +5,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, FileText, LoaderCircle, LockKeyhole, Upload } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { analisarConta } from "@/lib/contas.functions";
+import { analisarConta, cancelarEnvioConta, registrarEnvioConta } from "@/lib/contas.functions";
 import { brl } from "@/lib/xeq";
 import { AuditoriaDocumental } from "@/components/AuditoriaDocumental";
 import { erroArquivosConta, MAXIMO_ARQUIVOS_CONTA, type AnaliseConta } from "@/lib/upload-conta";
@@ -29,6 +29,8 @@ export function UploadConta() {
   const [processandoId, setProcessandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const analisar = useServerFn(analisarConta);
+  const registrar = useServerFn(registrarEnvioConta);
+  const cancelar = useServerFn(cancelarEnvioConta);
   const queryClient = useQueryClient();
 
   const carregar = useCallback(async () => {
@@ -88,47 +90,18 @@ export function UploadConta() {
     const id = crypto.randomUUID();
 
     try {
-      const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Entre na sua conta para enviar documentos.");
-
-      const registros = arquivos.map((arquivo, indice) => {
-        const nomeSeguro = arquivo.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-          .replace(/[^a-zA-Z0-9._-]/g, "_").slice(-110) || `arquivo-${indice + 1}`;
-        const caminho = `${auth.user.id}/${id}/${String(indice + 1).padStart(2, "0")}-${nomeSeguro}`;
-        return {
-          conta_id: id,
-          nome_arquivo: arquivo.name,
-          caminho_arquivo: caminho,
-          tipo_mime: arquivo.type,
-          tamanho_bytes: arquivo.size,
-          ordem: indice + 1,
-        };
-      });
-      const primeiroRegistro = registros[0];
-      if (!primeiroRegistro) throw new Error("Selecione pelo menos um arquivo.");
-
-      const { error: erroCadastro } = await supabase.from("contas_enviadas").insert({
-        id,
-        nome_arquivo: primeiro.name,
-        caminho_arquivo: primeiroRegistro.caminho_arquivo,
-        tipo_mime: primeiro.type,
-        tamanho_bytes: primeiro.size,
-      });
-      if (erroCadastro) throw erroCadastro;
+      // Envio + lista de arquivos são gravados numa transação no servidor; aqui só sobem os bytes.
+      const plano = await registrar({ data: { contaId: id, arquivos: arquivos.map((a) => ({ nome: a.name, mime: a.type, tamanho: a.size })) } });
       cadastroCriado = true;
-
-      const { error: erroArquivos } = await supabase.from("arquivos_conta").insert(registros);
-      if (erroArquivos) throw erroArquivos;
-
       for (const [indice, arquivo] of arquivos.entries()) {
-        const registro = registros[indice];
-        if (!registro) throw new Error("Não foi possível organizar os arquivos da conta.");
+        const destino = plano.arquivos[indice];
+        if (!destino) throw new Error("Não foi possível organizar os arquivos da conta.");
         setProgressoEnvio(`${indice + 1}/${arquivos.length}`);
         const { error: erroUpload } = await supabase.storage
           .from("contas-hospitalares")
-          .upload(registro.caminho_arquivo, arquivo, { contentType: arquivo.type, upsert: false });
+          .upload(destino.caminho, arquivo, { contentType: arquivo.type, upsert: false });
         if (erroUpload) throw erroUpload;
-        caminhosEnviados.push(registro.caminho_arquivo);
+        caminhosEnviados.push(destino.caminho);
       }
 
       setSelecionadaId(id);
@@ -140,8 +113,8 @@ export function UploadConta() {
       if (caminhosEnviados.length > 0) {
         await supabase.storage.from("contas-hospitalares").remove(caminhosEnviados);
       }
-      if (cadastroCriado) await supabase.from("contas_enviadas").delete().eq("id", id);
-      setErro("Não foi possível salvar todos os arquivos da conta. Nenhuma análise incompleta foi criada; tente enviar novamente.");
+      if (cadastroCriado) await cancelar({ data: { id } }).catch(() => undefined);
+      setErro(e instanceof Error && !("statusCode" in e) && e.message ? e.message : "Não foi possível salvar todos os arquivos da conta. Nenhuma análise incompleta foi criada; tente enviar novamente.");
     } finally {
       setEnviando(false);
       setProgressoEnvio("");

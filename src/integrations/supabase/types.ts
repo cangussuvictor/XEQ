@@ -256,7 +256,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      registrar_envio_conta: {
+        Args: { p_arquivos: Json; p_conta_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

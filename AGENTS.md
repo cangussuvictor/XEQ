@@ -41,3 +41,8 @@ use the editor.
 - Multi-file account reading (src/lib/contas.functions.ts) runs in batches of ARQUIVOS_POR_LOTE files merged by consolidarLeituras; one AI call with 13 photos was killed mid-run.
 - Painel, auditoria, custos e enfermaria read the real uploaded account via contaBaseQuery (src/lib/conta-real.ts, ["conta-base"]): latest completed account with most files; no fictitious data anywhere.
 - Document audit (src/lib/auditoria-documental.ts, pure, tested in src/test/auditoria-documental.test.ts): AI (lerDocumentosConta) classifies each uploaded page by document type and lists what each records; auditarDocumentos cross-checks required documents, flags missing descriptions/labels and lists what must be charged. Saved in contas_enviadas.auditoria_documental.
+- Backend layering (docs/arquitetura/modulos.md, ADRs in docs/adr): domains in src/modules/<context>/{domain,application,infrastructure}; src/lib/*.functions.ts are thin boundaries (auth + Zod DTO + use case via executarNaFronteira); components never write tables or run financial rules — why: testable use cases and one place for authorization.
+- Every createServerFn uses requireSupabaseAuth (enforced by src/test/casos-de-uso-envio.test.ts); use cases throw ErroAplicacao (src/modules/shared/erros.ts) with user-safe messages.
+- AI Gateway calls live only in src/modules/ai-processing/infrastructure/gateway.server.ts; bump VERSAO_PROMPT when a prompt changes and VERSAO_REGRAS (auditoria-documental.ts) when audit rules change.
+- Envio registration is transactional via the registrar_envio_conta RPC; reading reserves atomically (10-min expiry) — never update status unconditionally.
+- Do not create folders for bounded contexts without a real use case.

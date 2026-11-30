@@ -30,6 +30,9 @@ export interface LeituraDocumental {
   falhasObservadas: string[];
 }
 
+/** Versão das regras de auditoria: gravada em cada conferência para reprodutibilidade. Mude ao alterar regras. */
+export const VERSAO_REGRAS = "2026-11-30.1";
+
 /** Documentos que precisam registrar cada tipo de item (regras do hospital). */
 export const documentosObrigatorios: Record<TipoItem, TipoDocumento[]> = {
   ...(Object.fromEntries(Object.entries(regrasCirurgicas)) as Record<Tipo, TipoDocumento[]>),

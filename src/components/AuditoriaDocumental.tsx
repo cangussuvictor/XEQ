@@ -1,7 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { lerDocumentosConta } from "@/lib/contas.functions";
-import { auditarDocumentos, type LeituraDocumental, type TipoDocumento } from "@/lib/auditoria-documental";
+import type { TipoDocumento } from "@/lib/auditoria-documental";
+import type { ConferenciaDocumental } from "@/modules/document-management/application/ports";
 import { brl } from "@/lib/xeq";
 
 const corSituacao: Record<string, string> = {
@@ -12,9 +13,12 @@ const corSituacao: Record<string, string> = {
 export function AuditoriaDocumental({ contaId, salva, onAtualizada }: { contaId: string; salva: unknown; onAtualizada: () => Promise<void> | void }) {
   const ler = useServerFn(lerDocumentosConta);
   const m = useMutation({ mutationFn: () => ler({ data: { id: contaId } }), onSuccess: () => onAtualizada() });
-  const s = salva as { leitura: LeituraDocumental; em: string } | null;
-  const leitura = m.data ?? s?.leitura;
-  const r = leitura ? auditarDocumentos(leitura) : null;
+  // O resultado é calculado e versionado no servidor; a tela só exibe.
+  const gravada = salva as Partial<ConferenciaDocumental> | null;
+  const s = gravada?.resultado && gravada.em ? (gravada as ConferenciaDocumental) : null;
+  const conf = m.data ?? s;
+  const r = conf?.resultado ?? null;
+  const leitura = conf?.leitura;
   const docsComItens = r ? (Object.keys(Object.assign({}, ...r.itens.map((i) => i.qtd))) as TipoDocumento[]) : [];
   return (
     <div className="mt-5 rounded-md border p-4">
@@ -22,7 +26,7 @@ export function AuditoriaDocumental({ contaId, salva, onAtualizada }: { contaId:
         <div className="min-w-0">
           <h4 className="font-medium text-sm">Conferência dos documentos</h4>
           <p className="text-xs text-muted-foreground">Identifica cada folha, confere se batem entre si, aponta o que faltou descrever e lista o que precisa ser lançado na conta.</p>
-          {s && !m.data && <p className="text-xs text-muted-foreground">Conferência salva em {new Date(s.em).toLocaleString("pt-BR")}</p>}
+          {conf && <p className="text-xs text-muted-foreground">Conferência salva em {new Date(conf.em).toLocaleString("pt-BR")} · regras {conf.versaoRegras}</p>}
         </div>
         <button type="button" onClick={() => m.mutate()} disabled={m.isPending}
           className="shrink-0 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground disabled:opacity-50">
