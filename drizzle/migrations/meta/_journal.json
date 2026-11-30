@@ -92,6 +92,20 @@
       "when": 1796070898327,
       "tag": "0012_privilegio_minimo_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796071650359,
+      "tag": "0013_proveniencia_livro_auditoria",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796071936207,
+      "tag": "0014_livro_privilegio_minimo",
+      "breakpoints": true
     }
   ]
 }

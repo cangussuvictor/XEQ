@@ -11,6 +11,7 @@ import {
   arquivosUnicos, atrasoRetry, chaveAchado, chaveExecucao, classificarFalha, ETAPAS, planejarEtapa, proximaEtapa,
   type Etapa, type TarefaPlanejada,
 } from "../domain/pipeline";
+import { mapaDocumentos, proveniencia, registrosDoItem } from "../domain/proveniencia";
 import type { Achado, ArquivoConta, EfeitoConta, FilaPipeline, FonteArquivos, TarefaReivindicada } from "./ports";
 
 export interface DependenciasPipeline {
@@ -93,7 +94,8 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
       const { unicos, duplicados } = arquivosUnicos(comHash);
       const r: ResultadoArmazenamento = { arquivos: comHash, duplicados, lotes: dividirEmLotes(unicos.map((u) => u.ordem)) };
       const achados: Achado[] = duplicados.map((x) => ({
-        chave: chaveAchado("armazenamento", "duplicado", x.ordem), gravidade: "baixa",
+        chave: chaveAchado("armazenamento", "duplicado", x.ordem), regra: "documento.duplicado", gravidade: "baixa",
+        proveniencia: { documentos: comHash.filter((h) => h.ordem === x.ordem || h.ordem === x.igualA) },
         titulo: `Arquivo ${x.ordem} repetido`, detalhe: `Mesmo conteúdo do arquivo ${x.igualA}; lido uma vez só.`, valor: null,
       }));
       return { resultado: r, proximas: proximaEtapa("armazenamento", r.lotes.length), achados };
@@ -123,21 +125,26 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
       const arm = de<ResultadoArmazenamento>(rs, "armazenamento");
       // Confiança empírica (evidência, aritmética, injeção) — nunca a declarada pelo modelo. Baixa confiança vai para revisão humana.
       const qualidade = avaliarQualidade(analise, leitura, arm.arquivos.length - arm.duplicados.length);
+      const doc = mapaDocumentos(arm);
       const achados: Achado[] = [
-        ...qualidade.sinaisInjecao.map((t) => ({ chave: chaveAchado("normalizacao", "injecao", t), gravidade: "alta" as const,
+        ...qualidade.sinaisInjecao.map((t) => ({ chave: chaveAchado("normalizacao", "injecao", t), regra: "ia.injecao-detectada", gravidade: "alta" as const,
+          proveniencia: proveniencia(doc, [...analise.itens, ...leitura.registros].filter((x) => x.evidencia?.trecho.startsWith(t.slice(0, 60)))),
           titulo: "Documento com instrução suspeita", detalhe: `Texto que tenta instruir a IA foi ignorado e precisa de revisão: “${t}”`, valor: null })),
         ...[...qualidade.itens.map((a) => ({ a, onde: "conta" })), ...qualidade.registros.map((a) => ({ a, onde: "prontuário" }))]
           .filter(({ a }) => a.nivel === "baixa")
-          .map(({ a, onde }) => ({ chave: chaveAchado("normalizacao", onde, a.indice), gravidade: "baixa" as const,
+          .map(({ a, onde }) => ({ chave: chaveAchado("normalizacao", onde, a.indice), regra: "ia.baixa-confianca", gravidade: "baixa" as const,
+            proveniencia: proveniencia(doc, [onde === "conta" ? analise.itens[a.indice]! : leitura.registros[a.indice]!], { score: a.score, motivos: a.motivos }),
             titulo: `Conferir leitura: ${a.nome}`, detalhe: `Baixa confiança na leitura (${onde}): ${a.motivos.join("; ")}.`, valor: null })),
       ];
       return { resultado: { analise, leitura, qualidade }, proximas: proximaEtapa("normalizacao", lotes()), achados };
     }
     case "reconciliacao": {
       const { analise } = de<{ analise: AnaliseConta }>(rs, "normalizacao");
+      const doc = mapaDocumentos(de<ResultadoArmazenamento>(rs, "armazenamento"));
       const alertas = gerarAlertas(analise);
       const achados: Achado[] = alertas.map((a) => ({
-        chave: chaveAchado("reconciliacao", a.titulo, a.detalhe), gravidade: a.gravidade, titulo: a.titulo, detalhe: a.detalhe,
+        chave: chaveAchado("reconciliacao", a.titulo, a.detalhe), regra: a.regra, gravidade: a.gravidade, titulo: a.titulo, detalhe: a.detalhe,
+        proveniencia: proveniencia(doc, analise.itens.filter((i) => a.titulo.endsWith(`: ${i.descricao}`)), { totalCobrado: analise.totalCobrado }),
         valor: a.valor === null ? null : arredondarCentavos(Math.abs(a.valor)),
       }));
       return { resultado: { alertas: alertas.length }, proximas: proximaEtapa("reconciliacao", lotes()), achados };
@@ -149,8 +156,11 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
         versao: 1 as const, modelo: d.ia.modelo, versaoPrompt: d.ia.versaoPrompt, versaoRegras: VERSAO_REGRAS,
         em: new Date(d.agora()).toISOString(), leitura, resultado,
       };
+      const doc = mapaDocumentos(de<ResultadoArmazenamento>(rs, "armazenamento"));
       const achados: Achado[] = resultado.falhas.map((f) => ({
-        chave: chaveAchado("auditoria", f.item, f.mensagem), gravidade: f.gravidade, titulo: f.item, detalhe: f.mensagem, valor: null,
+        chave: chaveAchado("auditoria", f.item, f.mensagem), regra: f.regra, gravidade: f.gravidade, titulo: f.item, detalhe: f.mensagem, valor: null,
+        proveniencia: proveniencia(doc, registrosDoItem(leitura.registros, f.item),
+          { quantidades: resultado.itens.find((i) => i.item === f.item)?.qtd ?? null }),
       }));
       const efeito: EfeitoConta = {
         analise, auditoria_documental: conferencia, total_cobrado: analise.totalCobrado,

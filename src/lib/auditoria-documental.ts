@@ -32,7 +32,7 @@ export interface LeituraDocumental {
 }
 
 /** Versão das regras de auditoria: gravada em cada conferência para reprodutibilidade. Mude ao alterar regras. */
-export const VERSAO_REGRAS = "2026-11-30.1";
+export const VERSAO_REGRAS = "2026-11-30.2";
 
 /** Documentos que precisam registrar cada tipo de item (regras do hospital). */
 export const documentosObrigatorios: Record<TipoItem, TipoDocumento[]> = {
@@ -76,7 +76,7 @@ export interface ItemAuditado {
   etiqueta?: { lote: string; serie: string; registroAnvisa: string };
 }
 
-export interface Falha { gravidade: "alta" | "media"; item: string; mensagem: string }
+export interface Falha { regra: string; gravidade: "alta" | "media"; item: string; mensagem: string }
 
 export interface ResultadoAuditoria {
   documentosEnviados: TipoDocumento[];
@@ -117,13 +117,13 @@ export function auditarDocumentos(l: LeituraDocumental): ResultadoAuditoria {
       if (!enviados.includes(d)) { ausentes.add(d); continue; }
       const q = qtd[d] ?? 0;
       const base = Math.max(referencia, qtd.Conta ?? 0);
-      if (q < base) falhas.push({
+      if (q < base) falhas.push({ regra: `documento-obrigatorio:${tipoItem}:${d}`,
         gravidade: tipoItem === "OPME" || q === 0 ? "alta" : "media", item: nome,
         mensagem: q === 0 ? `${refDoc ?? "Conta"} registra ${base}, mas ${d} não registra o item` : `${refDoc ?? "Conta"} registra ${base}, mas ${d} registra só ${q}`,
       });
     }
     if (tipoItem === "OPME" && !(etq && (etq.lote || etq.serie || etq.registroAnvisa)))
-      falhas.push({ gravidade: "alta", item: nome, mensagem: "OPME sem etiqueta com lote, série e registro ANVISA" });
+      falhas.push({ regra: "opme.etiqueta-ausente", gravidade: "alta", item: nome, mensagem: "OPME sem etiqueta com lote, série e registro ANVISA" });
 
     let situacao: Situacao = "Conta não enviada";
     let impacto: number | null = null;
@@ -131,14 +131,14 @@ export function auditarDocumentos(l: LeituraDocumental): ResultadoAuditoria {
       situacao = cobrado === aCobrar ? "Cobrado" : cobrado === 0 ? "Não cobrado" : cobrado < aCobrar ? "Cobrado a menos" : "Cobrado a mais";
       impacto = valorUnitario === null ? null : (aCobrar - cobrado) * valorUnitario;
       if (situacao === "Não cobrado" || situacao === "Cobrado a menos")
-        falhas.push({ gravidade: "alta", item: nome, mensagem: `Documentos sustentam ${aCobrar}, conta cobra ${cobrado}: lançar ${aCobrar - cobrado}` });
+        falhas.push({ regra: "cobranca.a-menor", gravidade: "alta", item: nome, mensagem: `Documentos sustentam ${aCobrar}, conta cobra ${cobrado}: lançar ${aCobrar - cobrado}` });
       if (situacao === "Cobrado a mais")
-        falhas.push({ gravidade: "alta", item: nome, mensagem: `Conta cobra ${cobrado}, documentos sustentam só ${aCobrar}: risco de glosa` });
+        falhas.push({ regra: "cobranca.a-maior", gravidade: "alta", item: nome, mensagem: `Conta cobra ${cobrado}, documentos sustentam só ${aCobrar}: risco de glosa` });
     }
     return { item: nome, tipoItem, qtd, aCobrar, cobrado, valorUnitario, situacao, impacto,
       ...(etq && (etq.lote || etq.serie || etq.registroAnvisa) ? { etiqueta: { lote: etq.lote, serie: etq.serie, registroAnvisa: etq.registroAnvisa } } : {}) };
   });
-  for (const f of l.falhasObservadas) falhas.push({ gravidade: "media", item: "Leitura", mensagem: f });
+  for (const f of l.falhasObservadas) falhas.push({ regra: "ia.falha-observada", gravidade: "media", item: "Leitura", mensagem: f });
   falhas.sort((a, b) => (a.gravidade === b.gravidade ? 0 : a.gravidade === "alta" ? -1 : 1));
   return {
     documentosEnviados: enviados, documentosAusentes: [...ausentes], itens, falhas,

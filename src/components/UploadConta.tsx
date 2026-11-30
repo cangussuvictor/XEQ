@@ -77,8 +77,8 @@ export function UploadConta() {
       if (atual && (atual.status === "falhou" || atual.status === "cancelada")) {
         const { data: morta } = await supabase.from("pipeline_tarefas").select("ordem").eq("execucao_id", atual.id)
           .in("status", ["morta", "cancelada", "falhou"]).order("ordem").limit(1).maybeSingle();
-        await reprocessar({ data: { execucaoId: atual.id, ordem: morta?.ordem ?? 0, somenteFalhas: true } });
-        execucaoId = atual.id;
+        // Retomar cria nova execução ligada à anterior; a anterior fica preservada no histórico.
+        execucaoId = (await reprocessar({ data: { execucaoId: atual.id, ordem: morta?.ordem ?? 0, somenteFalhas: true } })).execucaoId;
       } else {
         execucaoId = (await iniciar({ data: { contaId: id } })).execucaoId;
       }

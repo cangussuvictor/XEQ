@@ -170,7 +170,7 @@ describe("esteira de processamento", () => {
     await rodarAteParar(c);
     expect(c.f.estado()).toBe("aguardando_revisao");
     // o worker A "volta" e tenta gravar um resultado atrasado: descartado pelo token
-    expect(await c.d.fila.concluir(morto!, { atrasado: true }, [], [{ chave: "x", gravidade: "alta", titulo: "dup", detalhe: "", valor: null }], null)).toBe("obsoleta");
+    expect(await c.d.fila.concluir(morto!, { atrasado: true }, [], [{ chave: "x", regra: "teste", gravidade: "alta", titulo: "dup", detalhe: "", valor: null }], null)).toBe("obsoleta");
     expect(c.f.tarefas.filter((t) => t.etapa === "extracao")).toHaveLength(1);
     expect([...c.f.achados.keys()]).not.toContain("x");
   });

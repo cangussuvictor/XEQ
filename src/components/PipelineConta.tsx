@@ -4,13 +4,14 @@ import { CheckCircle2, CircleDashed, LoaderCircle, RotateCcw, Skull, XCircle } f
 import { supabase } from "@/integrations/supabase/client";
 import { cancelarPipeline, reprocessarPipeline, revisarPipeline } from "@/lib/pipeline.functions";
 import { ultimaExecucao, type Execucao } from "@/lib/pipeline-cliente";
+import { RevisaoAchados } from "@/components/RevisaoAchados";
 import { ETAPAS, rotuloEtapa, type Etapa } from "@/modules/processing-pipeline/domain/pipeline";
 
 type Tarefa = { etapa: string; ordem: number; parte: number; status: string; tentativas: number; max_tentativas: number; erro: string | null; erro_tipo: string | null };
 type Evento = { id: number; evento: string; created_at: string; detalhe: unknown };
 
 const rotuloExec: Record<string, string> = {
-  em_andamento: "Em andamento", aguardando_revisao: "Aguardando revisão humana", revisada: "Revisada", falhou: "Parou com falha", cancelada: "Cancelada",
+  em_andamento: "Em andamento", aguardando_revisao: "Aguardando revisão humana", revisada: "Revisada", falhou: "Parou com falha", cancelada: "Cancelada", substituida: "Substituída por reprocessamento",
 };
 
 function situacao(ts: Tarefa[]): "pendente" | "executando" | "concluida" | "falhou" | "morta" | "cancelada" | "nao_iniciada" {
@@ -114,6 +115,7 @@ export function PipelineConta({ contaId, versao, ocupado, aoMudar, aoRetomar }: 
         </li>
       </ol>
       {erro && <p className="mt-2 text-xs text-destructive" role="alert">{erro}</p>}
+      {(exec.status === "aguardando_revisao" || exec.status === "revisada") && <RevisaoAchados execucaoId={exec.id} editavel versao={versao} />}
       {eventos.length > 0 && (
         <details className="mt-3 text-xs text-muted-foreground">
           <summary className="cursor-pointer">Últimos eventos</summary>

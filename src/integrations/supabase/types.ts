@@ -24,9 +24,14 @@ export type Database = {
           execucao_id: string
           gravidade: string
           id: string
+          modelo: string | null
+          proveniencia: Json
+          regra: string
           titulo: string
           user_id: string
           valor: number | null
+          versao_prompt: string | null
+          versao_regras: string | null
         }
         Insert: {
           chave: string
@@ -37,9 +42,14 @@ export type Database = {
           execucao_id: string
           gravidade: string
           id?: string
+          modelo?: string | null
+          proveniencia?: Json
+          regra?: string
           titulo: string
           user_id: string
           valor?: number | null
+          versao_prompt?: string | null
+          versao_regras?: string | null
         }
         Update: {
           chave?: string
@@ -50,9 +60,14 @@ export type Database = {
           execucao_id?: string
           gravidade?: string
           id?: string
+          modelo?: string | null
+          proveniencia?: Json
+          regra?: string
           titulo?: string
           user_id?: string
           valor?: number | null
+          versao_prompt?: string | null
+          versao_regras?: string | null
         }
         Relationships: [
           {
@@ -264,6 +279,60 @@ export type Database = {
         }
         Relationships: []
       }
+      decisoes_achados: {
+        Row: {
+          achado_id: string
+          created_at: string
+          decisao: string
+          execucao_id: string
+          id: string
+          justificativa: string
+          revisor: string
+          substitui_id: string | null
+          user_id: string
+          valor_final: number | null
+        }
+        Insert: {
+          achado_id: string
+          created_at?: string
+          decisao: string
+          execucao_id: string
+          id?: string
+          justificativa: string
+          revisor: string
+          substitui_id?: string | null
+          user_id: string
+          valor_final?: number | null
+        }
+        Update: {
+          achado_id?: string
+          created_at?: string
+          decisao?: string
+          execucao_id?: string
+          id?: string
+          justificativa?: string
+          revisor?: string
+          substitui_id?: string | null
+          user_id?: string
+          valor_final?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "decisoes_achados_achado_id_fkey"
+            columns: ["achado_id"]
+            isOneToOne: false
+            referencedRelation: "achados_auditoria"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "decisoes_achados_substitui_id_fkey"
+            columns: ["substitui_id"]
+            isOneToOne: false
+            referencedRelation: "decisoes_achados"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       eventos_seguranca: {
         Row: {
           ator: string | null
@@ -369,6 +438,51 @@ export type Database = {
         }
         Relationships: []
       }
+      livro_auditoria: {
+        Row: {
+          ator: string | null
+          carga: Json
+          conta_id: string | null
+          created_at: string
+          entidade_id: string | null
+          execucao_id: string | null
+          hash: string
+          hash_anterior: string | null
+          id: number
+          seq: number
+          tipo: string
+          user_id: string
+        }
+        Insert: {
+          ator?: string | null
+          carga?: Json
+          conta_id?: string | null
+          created_at?: string
+          entidade_id?: string | null
+          execucao_id?: string | null
+          hash: string
+          hash_anterior?: string | null
+          id?: never
+          seq: number
+          tipo: string
+          user_id: string
+        }
+        Update: {
+          ator?: string | null
+          carga?: Json
+          conta_id?: string | null
+          created_at?: string
+          entidade_id?: string | null
+          execucao_id?: string | null
+          hash?: string
+          hash_anterior?: string | null
+          id?: never
+          seq?: number
+          tipo?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       pipeline_eventos: {
         Row: {
           created_at: string
@@ -420,6 +534,7 @@ export type Database = {
           erro: string | null
           id: string
           modelo: string
+          reprocessa_execucao_id: string | null
           revisado_em: string | null
           status: string
           trace_id: string
@@ -437,6 +552,7 @@ export type Database = {
           erro?: string | null
           id?: string
           modelo: string
+          reprocessa_execucao_id?: string | null
           revisado_em?: string | null
           status?: string
           trace_id?: string
@@ -454,6 +570,7 @@ export type Database = {
           erro?: string | null
           id?: string
           modelo?: string
+          reprocessa_execucao_id?: string | null
           revisado_em?: string | null
           status?: string
           trace_id?: string
@@ -469,6 +586,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "contas_enviadas"
             referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "pipeline_execucoes_reprocessa_execucao_id_fkey"
+            columns: ["reprocessa_execucao_id"]
+            isOneToOne: false
+            referencedRelation: "pipeline_execucoes"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -626,10 +750,45 @@ export type Database = {
       }
     }
     Functions: {
+      decidir_achado: {
+        Args: {
+          p_achado: string
+          p_decisao: string
+          p_justificativa: string
+          p_user: string
+          p_valor: number
+        }
+        Returns: string
+      }
       definir_quantidade_registro: {
         Args: { p_documento: string; p_registro_id: string; p_valor: number }
         Returns: Json
       }
+      livro_registrar: {
+        Args: {
+          p_ator: string
+          p_carga: Json
+          p_conta: string
+          p_entidade: string
+          p_exec: string
+          p_tipo: string
+          p_user: string
+        }
+        Returns: string
+      }
+      livro_texto_canonico: {
+        Args: {
+          p_anterior: string
+          p_carga: Json
+          p_em: string
+          p_entidade: string
+          p_seq: number
+          p_tipo: string
+          p_user: string
+        }
+        Returns: string
+      }
+      livro_verificar: { Args: { p_user: string }; Returns: Json }
       pipeline_cancelar: {
         Args: { p_exec: string; p_user: string }
         Returns: boolean
@@ -716,7 +875,7 @@ export type Database = {
           p_somente_falhas: boolean
           p_user: string
         }
-        Returns: undefined
+        Returns: string
       }
       pipeline_revisar: {
         Args: { p_exec: string; p_user: string }

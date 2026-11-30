@@ -90,8 +90,9 @@ export async function cancelarExecucao(admin: Cliente, usuarioId: string, execuc
   return data as boolean;
 }
 export async function reprocessarExecucao(admin: Cliente, usuarioId: string, execucaoId: string, ordem: number, somenteFalhas: boolean) {
-  const { error } = await admin.rpc("pipeline_reprocessar", { p_user: usuarioId, p_exec: execucaoId, p_ordem: ordem, p_somente_falhas: somenteFalhas });
+  const { data, error } = await admin.rpc("pipeline_reprocessar", { p_user: usuarioId, p_exec: execucaoId, p_ordem: ordem, p_somente_falhas: somenteFalhas });
   if (error) throw falhou("reprocessar", error);
+  return { execucaoId: data as string };
 }
 export async function revisarExecucao(admin: Cliente, usuarioId: string, execucaoId: string) {
   const { data, error } = await admin.rpc("pipeline_revisar", { p_user: usuarioId, p_exec: execucaoId });
