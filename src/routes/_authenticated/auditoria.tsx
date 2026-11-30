@@ -5,6 +5,7 @@ import { Shell } from "@/components/Shell";
 import { UploadConta } from "@/components/UploadConta";
 import { brl } from "@/lib/xeq";
 import { AlertasConta } from "@/components/AlertasConta";
+import { MedicacoesEnfermaria } from "@/components/MedicacoesEnfermaria";
 
 export const Route = createFileRoute("/_authenticated/auditoria")({
   head: () => ({
@@ -22,12 +23,16 @@ export const Route = createFileRoute("/_authenticated/auditoria")({
 
 function Auditoria() {
   return (
-    <Shell title="Contas" subtitle="Envie a conta e os documentos. A XEQ confere o que foi usado contra o que foi cobrado.">
+    <Shell title="Contas" subtitle="Tudo do paciente em um só lugar: cirurgia, enfermaria e conta conferidos.">
       <UploadConta />
       <ComContaBase>{(c) => {
         const r = resumirConta(c.analise);
         return (<>
           <AlertasConta analise={c.analise} />
+          <details className="rounded-xl border bg-card p-6">
+            <summary className="cursor-pointer list-none font-medium">Enfermaria <span className="ml-1 text-sm font-normal text-muted-foreground">· prescrição, aprazamento e carimbo</span></summary>
+            <div className="mt-4"><MedicacoesEnfermaria c={c} /></div>
+          </details>
           <details className="group rounded-xl border bg-card p-6">
             <summary className="cursor-pointer list-none font-medium">Divergências de cálculo <span className="ml-1 text-sm font-normal text-muted-foreground">({r.divergencias.length}) · ver detalhes</span></summary>
             <p className="mt-4 mb-4 text-xs text-muted-foreground">Itens em que o total impresso difere de quantidade × valor unitário. Confirme se é taxa/ajuste contratual do convênio ou erro de lançamento.</p>

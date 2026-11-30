@@ -36,6 +36,7 @@ use the editor.
 ## Project rules
 - Data lives in Lovable Cloud; every app table is owned per user (user_id + RLS by auth.uid()) — patient data must never be readable by other accounts until hospital/team sharing is designed.
 - Signed-in pages live under src/routes/_authenticated/ (client-only gate); sign-in is /auth (email, Google, Lovable).
+- Only three screens: Início, Contas (all per-patient checks), Custos (src/lib/pacotes.ts, costs only, no margin) — why: minimal front.
 - Surgical cross-check data access is in src/lib/cirurgias.ts (browser client + React Query key ["cirurgias"]); no demo seeding.
 - Ward (enfermaria) cross-check logic lives in src/lib/enfermaria.ts (pure, tested in src/test/enfermaria.test.ts): prescription dose × schedule is the reference quantity; only administrations checked in the printed chart with the technician's stamp are billable.
 - Multi-file account reading (src/lib/contas.functions.ts) runs in batches of ARQUIVOS_POR_LOTE files merged by consolidarLeituras; one AI call with 13 photos was killed mid-run.

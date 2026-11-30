@@ -13,9 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAuditoriaRouteImport } from './routes/_authenticated/auditoria'
-import { Route as AuthenticatedCruzamentoRouteImport } from './routes/_authenticated/cruzamento'
 import { Route as AuthenticatedCustosRouteImport } from './routes/_authenticated/custos'
-import { Route as AuthenticatedEnfermariaRouteImport } from './routes/_authenticated/enfermaria'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -36,19 +34,9 @@ const AuthenticatedAuditoriaRoute = AuthenticatedAuditoriaRouteImport.update({
   path: '/auditoria',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedCruzamentoRoute = AuthenticatedCruzamentoRouteImport.update({
-  id: '/cruzamento',
-  path: '/cruzamento',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedCustosRoute = AuthenticatedCustosRouteImport.update({
   id: '/custos',
   path: '/custos',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedEnfermariaRoute = AuthenticatedEnfermariaRouteImport.update({
-  id: '/enfermaria',
-  path: '/enfermaria',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
@@ -56,17 +44,13 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/auditoria': typeof AuthenticatedAuditoriaRoute
-  '/cruzamento': typeof AuthenticatedCruzamentoRoute
   '/custos': typeof AuthenticatedCustosRoute
-  '/enfermaria': typeof AuthenticatedEnfermariaRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/auditoria': typeof AuthenticatedAuditoriaRoute
-  '/cruzamento': typeof AuthenticatedCruzamentoRoute
   '/custos': typeof AuthenticatedCustosRoute
-  '/enfermaria': typeof AuthenticatedEnfermariaRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -74,25 +58,20 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/auditoria': typeof AuthenticatedAuditoriaRoute
-  '/_authenticated/cruzamento': typeof AuthenticatedCruzamentoRoute
   '/_authenticated/custos': typeof AuthenticatedCustosRoute
-  '/_authenticated/enfermaria': typeof AuthenticatedEnfermariaRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    '/' | '/auth' | '/auditoria' | '/cruzamento' | '/custos' | '/enfermaria'
+  fullPaths: '/' | '/auth' | '/auditoria' | '/custos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auth' | '/auditoria' | '/cruzamento' | '/custos' | '/enfermaria'
+  to: '/' | '/auth' | '/auditoria' | '/custos'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/auditoria'
-    | '/_authenticated/cruzamento'
     | '/_authenticated/custos'
-    | '/_authenticated/enfermaria'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -131,13 +110,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAuditoriaRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/cruzamento': {
-      id: '/_authenticated/cruzamento'
-      path: '/cruzamento'
-      fullPath: '/cruzamento'
-      preLoaderRoute: typeof AuthenticatedCruzamentoRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/custos': {
       id: '/_authenticated/custos'
       path: '/custos'
@@ -145,28 +117,17 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCustosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/enfermaria': {
-      id: '/_authenticated/enfermaria'
-      path: '/enfermaria'
-      fullPath: '/enfermaria'
-      preLoaderRoute: typeof AuthenticatedEnfermariaRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAuditoriaRoute: typeof AuthenticatedAuditoriaRoute
-  AuthenticatedCruzamentoRoute: typeof AuthenticatedCruzamentoRoute
   AuthenticatedCustosRoute: typeof AuthenticatedCustosRoute
-  AuthenticatedEnfermariaRoute: typeof AuthenticatedEnfermariaRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAuditoriaRoute: AuthenticatedAuditoriaRoute,
-  AuthenticatedCruzamentoRoute: AuthenticatedCruzamentoRoute,
   AuthenticatedCustosRoute: AuthenticatedCustosRoute,
-  AuthenticatedEnfermariaRoute: AuthenticatedEnfermariaRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

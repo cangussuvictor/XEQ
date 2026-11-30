@@ -33,7 +33,7 @@ function Auth() {
   const [msg, setMsg] = useState<string>();
   const [ocupado, setOcupado] = useState(false);
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/cruzamento", replace: true }); });
+    supabase.auth.getSession().then(({ data }) => { if (data.session) navigate({ to: "/auditoria", replace: true }); });
   }, [navigate]);
 
   async function enviar(e: React.FormEvent) {
@@ -42,9 +42,9 @@ function Auth() {
       const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
       setOcupado(false);
       if (error) return setMsg("E-mail ou senha incorretos.");
-      navigate({ to: "/cruzamento" });
+      navigate({ to: "/auditoria" });
     } else {
-      const { error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: window.location.origin + "/cruzamento" } });
+      const { error } = await supabase.auth.signUp({ email, password: senha, options: { emailRedirectTo: window.location.origin + "/auditoria" } });
       setOcupado(false);
       setMsg(error ? "Não foi possível criar a conta. Verifique o e-mail e use uma senha de 6+ caracteres." : "Conta criada. Confirme pelo link enviado ao seu e-mail.");
     }
@@ -54,7 +54,7 @@ function Auth() {
     const r = await lovable.auth.signInWithOAuth(p, { redirect_uri: window.location.origin + "/auth" });
     if (r.error) return setMsg("Não foi possível entrar. Tente novamente.");
     if (r.redirected) return;
-    navigate({ to: "/cruzamento" });
+    navigate({ to: "/auditoria" });
   }
 
   return (

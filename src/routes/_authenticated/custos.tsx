@@ -1,67 +1,81 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Shell, Kpi } from "@/components/Shell";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { Shell } from "@/components/Shell";
+import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/xeq";
-import { ComContaBase, OrigemConta } from "@/components/ContaBase";
-import { resumirConta } from "@/lib/conta-real";
+import { montarPacotes } from "@/lib/pacotes";
+import type { AnaliseConta } from "@/lib/upload-conta";
 
 export const Route = createFileRoute("/_authenticated/custos")({
   head: () => ({
     meta: [
-      { title: "Custo por procedimento — XEQ" },
-      { name: "description", content: "Custo médio de cada procedimento a partir das contas analisadas, base para cirurgias em pacote." },
-      { property: "og:title", content: "Custo por procedimento — XEQ" },
-      { property: "og:description", content: "Do fee for service ao pacote: fios, gases, diárias, medicamentos e OPME por procedimento." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { title: "Custos por cirurgia — XEQ" },
+      { name: "description", content: "Custo médio de cada cirurgia a partir das contas analisadas, base para pacotes cirúrgicos." },
+      { property: "og:title", content: "Custos por cirurgia — XEQ" },
+      { property: "og:description", content: "Materiais e custos de cada cirurgia para migrar do fee for service ao pacote." },
     ],
   }),
   component: Custos,
 });
 
+const pacotesQuery = {
+  queryKey: ["conta-base", "pacotes"],
+  queryFn: async () => {
+    const { data, error } = await supabase.from("contas_enviadas").select("analise").eq("status", "concluida").not("analise", "is", null);
+    if (error) throw error;
+    return montarPacotes(data.map((c) => c.analise as unknown as AnaliseConta));
+  },
+};
+
 function Custos() {
+  const q = useQuery(pacotesQuery);
+  const [aberto, setAberto] = useState<string | null>(null);
   return (
-    <Shell title="Custos" subtitle="Consumo real das contas analisadas, base para cirurgias em pacote.">
-      <ComContaBase>{(c) => {
-        const r = resumirConta(c.analise);
-        const itens = [...c.analise.itens].sort((a, b) => (b.valorTotal ?? 0) - (a.valorTotal ?? 0));
-        return (
-          <>
-            <OrigemConta c={c} />
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Kpi label="Contas na amostra" value="1" hint="A média fica confiável com mais contas do mesmo procedimento" />
-              <Kpi label="Procedimento" value={c.analise.procedimento || "Não identificado"} />
-              <Kpi label="Valor da conta" value={r.totalConta === null ? brl(r.somaItens) : brl(r.totalConta)} hint="Valor cobrado, não custo do hospital" />
-            </div>
-            <div className="mt-6 grid gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-              <section className="rounded-xl border bg-card p-5">
-                <h2 className="mb-4 font-medium">Composição por grupo</h2>
-                {r.porGrupo.map((g) => (
-                  <div key={g.grupo} className="mb-3">
-                    <div className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{g.grupo}</span><span className="shrink-0 font-mono">{brl(g.valor)}</span></div>
-                    <div className="mt-1 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${(g.valor / Math.max(r.somaItens, 1)) * 100}%` }} /></div>
-                  </div>
-                ))}
-              </section>
-              <section className="overflow-x-auto rounded-xl border bg-card p-5">
-                <h2 className="mb-4 font-medium">Consumo da conta</h2>
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Insumo</th><th className="pr-3">Grupo</th><th className="pr-3 text-right">Qtd.</th><th className="text-right">Valor</th></tr></thead>
-                  <tbody>
-                    {itens.map((i, k) => (
-                      <tr key={k} className="border-t">
-                        <td className="py-2 pr-3">{i.descricao}</td><td className="pr-3 text-xs">{i.categoria}</td>
-                        <td className="pr-3 text-right font-mono">{i.quantidade ?? "—"}</td>
-                        <td className="text-right font-mono">{i.valorTotal === null ? "—" : brl(i.valorTotal)}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            </div>
-            <p className="mt-4 text-xs text-muted-foreground">O custo real do hospital (compra) e a margem do pacote serão calculados quando houver a tabela de custos e mais contas do mesmo procedimento.</p>
-          </>
-        );
-      }}</ComContaBase>
+    <Shell title="Custos" subtitle="Custo médio de cada cirurgia, com os materiais usados. Base para os pacotes cirúrgicos.">
+      {q.isPending && <p className="text-sm text-muted-foreground">Carregando…</p>}
+      {q.isError && <p className="text-sm text-destructive">Não foi possível carregar os custos.</p>}
+      {q.data?.length === 0 && <p className="text-sm text-muted-foreground">Nenhuma conta analisada ainda.</p>}
+      <div className="space-y-3">
+        {q.data?.map((p) => (
+          <section key={p.procedimento} className="rounded-xl border bg-card">
+            <button type="button" onClick={() => setAberto(aberto === p.procedimento ? null : p.procedimento)}
+              className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-5 text-left">
+              <div className="min-w-0">
+                <div className="truncate font-medium">{p.procedimento}</div>
+                <div className="text-xs text-muted-foreground">{p.contas} {p.contas === 1 ? "conta" : "contas"} · {p.itens.length} itens</div>
+              </div>
+              <div className="shrink-0 text-right">
+                <div className="font-mono text-xl font-semibold">{brl(p.custoTotal)}</div>
+                <div className="text-xs text-muted-foreground">custo total médio</div>
+              </div>
+            </button>
+            {aberto === p.procedimento && (
+              <div className="border-t p-5">
+                <div className="mb-5 flex flex-wrap gap-2">
+                  {p.grupos.map((g) => <span key={g.grupo} className="rounded-full bg-muted px-3 py-1 text-xs">{g.grupo} · <span className="font-mono">{brl(g.custo)}</span></span>)}
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead className="text-left text-xs text-muted-foreground"><tr><th className="py-2 pr-3">Material</th><th className="pr-3">Grupo</th><th className="pr-3 text-right">Qtd. média</th><th className="text-right">Custo médio</th></tr></thead>
+                    <tbody>
+                      {p.itens.map((i) => (
+                        <tr key={i.descricao} className="border-t">
+                          <td className="py-2 pr-3">{i.descricao}</td><td className="pr-3 text-xs">{i.grupo}</td>
+                          <td className="pr-3 text-right font-mono">{i.qtdMedia.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}</td>
+                          <td className="text-right font-mono">{brl(i.custoMedio)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot><tr className="border-t font-medium"><td className="py-2" colSpan={3}>Total</td><td className="text-right font-mono">{brl(p.custoTotal)}</td></tr></tfoot>
+                  </table>
+                </div>
+                {p.contas === 1 && <p className="mt-3 text-xs text-muted-foreground">Baseado em 1 conta. A média fica mais confiável com mais contas da mesma cirurgia.</p>}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
     </Shell>
   );
 }

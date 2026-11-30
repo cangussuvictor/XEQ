@@ -1,39 +1,14 @@
-import { createFileRoute } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Shell, Kpi } from "@/components/Shell";
+import { Kpi } from "@/components/Shell";
 import { brl } from "@/lib/xeq";
 import { lerAprazamento } from "@/lib/prontuario.functions";
-import { ComContaBase, OrigemConta } from "@/components/ContaBase";
 import { ehMedicamento, separarCategoria, type ContaBase } from "@/lib/conta-real";
-
-export const Route = createFileRoute("/_authenticated/enfermaria")({
-  head: () => ({
-    meta: [
-      { title: "Cruzamento na enfermaria — XEQ" },
-      { name: "description", content: "Prescrição, farmácia, folha de enfermagem e aprazamento com carimbo cruzados para cada medicação da internação." },
-      { property: "og:title", content: "Cruzamento na enfermaria — XEQ" },
-      { property: "og:description", content: "Seguimento do paciente: o que foi prescrito, dispensado, administrado e cobrado." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
-  component: Enfermaria,
-});
 
 const paraDataUrl = (f: File) => new Promise<string>((ok, erro) => {
   const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = erro; r.readAsDataURL(f);
 });
-
-function Enfermaria() {
-  return (
-    <Shell title="Enfermaria" subtitle="Prescrição, farmácia, técnica e aprazamento com carimbo conferidos contra a conta.">
-      <ComContaBase>{(c) => <Medicacoes c={c} />}</ComContaBase>
-    </Shell>
-  );
-}
-
-function Medicacoes({ c }: { c: ContaBase }) {
+export function MedicacoesEnfermaria({ c }: { c: ContaBase }) {
   const meds = c.analise.itens.filter(ehMedicamento);
   const nomes = [...new Set(meds.map((m) => m.descricao))].slice(0, 50);
   const ler = useServerFn(lerAprazamento);
@@ -42,7 +17,6 @@ function Medicacoes({ c }: { c: ContaBase }) {
   const total = meds.reduce((s, x) => s + (x.valorTotal ?? 0), 0);
   return (
     <>
-      <OrigemConta c={c} />
       <div className="mb-4 grid gap-4 sm:grid-cols-2">
         <Kpi label="Medicações cobradas" value={String(meds.length)} hint={`${nomes.length} medicamentos diferentes`} />
         <Kpi label="Valor em medicações" value={brl(total)} hint="Conforme impresso na conta" />
