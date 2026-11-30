@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 
 const nav = [
   { to: "/", label: "Visão geral" },
+  { to: "/cruzamento", label: "Cruzamento de documentos" },
   { to: "/auditoria", label: "Auditoria de contas" },
   { to: "/custos", label: "Custo por procedimento" },
 ] as const;

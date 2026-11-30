@@ -1,0 +1,75 @@
+export type Documento = "Descrição cirúrgica" | "Ficha anestésica" | "Farmácia" | "Ficha de enfermagem" | "OPME";
+export const documentos: Documento[] = ["Descrição cirúrgica", "Ficha anestésica", "Farmácia", "Ficha de enfermagem", "OPME"];
+
+export interface Registro {
+  descricao: string;
+  categoria: "Medicamentos" | "Materiais" | "OPME" | "Gases";
+  precoUnit: number;
+  /** Documentos que obrigatoriamente devem registrar o item. */
+  esperado: Documento[];
+  /** Quantidade registrada em cada documento (ausente = não registrado). */
+  qtd: Partial<Record<Documento, number>>;
+}
+
+export interface Cirurgia {
+  id: string; paciente: string; convenio: string; procedimento: string; cirurgiao: string; anestesista: string; data: string;
+  registros: Registro[];
+}
+
+export interface Divergencia {
+  descricao: string;
+  documento: Documento;
+  registrado: number;
+  referencia: number;
+  referenciaDoc: Documento;
+  impacto: number;
+  mensagem: string;
+}
+
+/** Cruza os documentos: a maior quantidade registrada é a referência; todo documento esperado com menos diverge. */
+export function cruzar(r: Registro): Divergencia[] {
+  let referenciaDoc: Documento | undefined;
+  let referencia = 0;
+  for (const d of documentos) {
+    const q = r.qtd[d] ?? 0;
+    if (q > referencia) { referencia = q; referenciaDoc = d; }
+  }
+  if (!referenciaDoc) return [];
+  const ref = referenciaDoc;
+  return r.esperado.filter((d) => (r.qtd[d] ?? 0) < referencia).map((d) => {
+    const registrado = r.qtd[d] ?? 0;
+    const mensagem = registrado === 0
+      ? `${ref} registra ${referencia}, mas ${d} não registra o item`
+      : `${ref} registra ${referencia}, mas ${d} registra só ${registrado}`;
+    return { descricao: r.descricao, documento: d, registrado, referencia, referenciaDoc: ref, impacto: (referencia - registrado) * r.precoUnit, mensagem };
+  });
+}
+
+export const divergenciasCirurgia = (c: Cirurgia) => c.registros.flatMap(cruzar);
+export const impactoCirurgia = (c: Cirurgia) =>
+  c.registros.reduce((s, r) => s + Math.max(0, ...cruzar(r).map((d) => d.impacto)), 0);
+
+const R = (descricao: string, categoria: Registro["categoria"], precoUnit: number, esperado: Documento[], qtd: Registro["qtd"]): Registro =>
+  ({ descricao, categoria, precoUnit, esperado, qtd });
+
+export const cirurgias: Cirurgia[] = [
+  { id: "S-2201", paciente: "M. A. Souza", convenio: "Bradesco Saúde", procedimento: "Colecistectomia videolaparoscópica", cirurgiao: "Dr. P. Ramos", anestesista: "Dra. C. Neves", data: "28/11/2026", registros: [
+    R("Fentanil 50mcg/ml amp 2ml", "Medicamentos", 9.8, ["Farmácia", "Ficha anestésica"], { "Farmácia": 2, "Ficha anestésica": 1 }),
+    R("Bupivacaína 0,5% 20ml", "Medicamentos", 24, ["Descrição cirúrgica", "Farmácia", "Ficha de enfermagem"], { "Farmácia": 1, "Ficha de enfermagem": 1 }),
+    R("Trocater descartável 10mm", "Materiais", 380, ["Descrição cirúrgica", "Ficha de enfermagem"], { "Ficha de enfermagem": 2, "Descrição cirúrgica": 1 }),
+    R("Propofol 1% 20ml", "Medicamentos", 18, ["Farmácia", "Ficha anestésica"], { "Farmácia": 2, "Ficha anestésica": 2 }),
+    R("Clipe de titânio (cartela)", "OPME", 410, ["Descrição cirúrgica", "OPME", "Ficha de enfermagem"], { "Descrição cirúrgica": 2, "OPME": 2, "Ficha de enfermagem": 2 }),
+  ]},
+  { id: "S-2202", paciente: "A. P. Costa", convenio: "Amil", procedimento: "Artroplastia total de joelho", cirurgiao: "Dr. L. Teixeira", anestesista: "Dr. F. Moura", data: "28/11/2026", registros: [
+    R("Prótese total de joelho", "OPME", 18500, ["Descrição cirúrgica", "OPME", "Ficha de enfermagem"], { "Descrição cirúrgica": 1, "OPME": 1, "Ficha de enfermagem": 1 }),
+    R("Cimento ósseo", "OPME", 980, ["Descrição cirúrgica", "OPME", "Ficha de enfermagem"], { "OPME": 2, "Ficha de enfermagem": 2, "Descrição cirúrgica": 1 }),
+    R("Ropivacaína 0,75% 20ml", "Medicamentos", 42, ["Farmácia", "Ficha anestésica"], { "Farmácia": 2, "Ficha anestésica": 1 }),
+    R("Sevoflurano (ml)", "Gases", 4.2, ["Farmácia", "Ficha anestésica"], { "Farmácia": 80, "Ficha anestésica": 50 }),
+    R("Lâmina de serra oscilatória", "Materiais", 260, ["Descrição cirúrgica", "Ficha de enfermagem"], { "Ficha de enfermagem": 1 }),
+  ]},
+  { id: "S-2203", paciente: "J. R. Lima", convenio: "SulAmérica", procedimento: "Herniorrafia inguinal", cirurgiao: "Dra. B. Farias", anestesista: "Dra. C. Neves", data: "29/11/2026", registros: [
+    R("Tela de polipropileno 15x15", "OPME", 690, ["Descrição cirúrgica", "OPME", "Ficha de enfermagem"], { "Descrição cirúrgica": 1, "OPME": 1, "Ficha de enfermagem": 1 }),
+    R("Fentanil 50mcg/ml amp 2ml", "Medicamentos", 9.8, ["Farmácia", "Ficha anestésica"], { "Farmácia": 1, "Ficha anestésica": 1 }),
+    R("Lidocaína 2% 20ml", "Medicamentos", 11, ["Descrição cirúrgica", "Farmácia", "Ficha de enfermagem"], { "Farmácia": 1, "Ficha de enfermagem": 1, "Descrição cirúrgica": 1 }),
+  ]},
+];

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuditoriaRouteImport } from './routes/auditoria'
+import { Route as CruzamentoRouteImport } from './routes/cruzamento'
 import { Route as CustosRouteImport } from './routes/custos'
 
 const IndexRoute = IndexRouteImport.update({
@@ -23,6 +24,11 @@ const AuditoriaRoute = AuditoriaRouteImport.update({
   path: '/auditoria',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CruzamentoRoute = CruzamentoRouteImport.update({
+  id: '/cruzamento',
+  path: '/cruzamento',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CustosRoute = CustosRouteImport.update({
   id: '/custos',
   path: '/custos',
@@ -32,30 +38,34 @@ const CustosRoute = CustosRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auditoria': typeof AuditoriaRoute
+  '/cruzamento': typeof CruzamentoRoute
   '/custos': typeof CustosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auditoria': typeof AuditoriaRoute
+  '/cruzamento': typeof CruzamentoRoute
   '/custos': typeof CustosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auditoria': typeof AuditoriaRoute
+  '/cruzamento': typeof CruzamentoRoute
   '/custos': typeof CustosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auditoria' | '/custos'
+  fullPaths: '/' | '/auditoria' | '/cruzamento' | '/custos'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auditoria' | '/custos'
-  id: '__root__' | '/' | '/auditoria' | '/custos'
+  to: '/' | '/auditoria' | '/cruzamento' | '/custos'
+  id: '__root__' | '/' | '/auditoria' | '/cruzamento' | '/custos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuditoriaRoute: typeof AuditoriaRoute
+  CruzamentoRoute: typeof CruzamentoRoute
   CustosRoute: typeof CustosRoute
 }
 
@@ -75,6 +85,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuditoriaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cruzamento': {
+      id: '/cruzamento'
+      path: '/cruzamento'
+      fullPath: '/cruzamento'
+      preLoaderRoute: typeof CruzamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/custos': {
       id: '/custos'
       path: '/custos'
@@ -88,6 +105,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuditoriaRoute: AuditoriaRoute,
+  CruzamentoRoute: CruzamentoRoute,
   CustosRoute: CustosRoute,
 }
 export const routeTree = rootRouteImport
