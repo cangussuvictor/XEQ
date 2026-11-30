@@ -16,3 +16,13 @@ describe("cruzamento de documentos", () => {
     expect(cruzar({ descricao: "x", categoria: "OPME", precoUnit: 1, esperado: ["OPME", "Descrição cirúrgica"], qtd: { OPME: 1, "Descrição cirúrgica": 1 } })).toEqual([]);
   });
 });
+
+describe("regras por tipo de item", () => {
+  it("documentos obrigatórios de cada tipo", async () => {
+    const { regras } = await import("../lib/cruzamento");
+    expect(regras["Anestésico local"]).toEqual(["Descrição cirúrgica", "Farmácia"]);
+    expect(regras["Medicação anestésica"]).toEqual(["Ficha anestésica", "Farmácia"]);
+    expect(regras["Fio cirúrgico"]).toEqual(["Descrição cirúrgica", "Farmácia"]);
+    expect(regras["Material de enfermagem"]).toEqual(["Ficha de enfermagem"]);
+  });
+});
