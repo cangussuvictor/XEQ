@@ -1,11 +1,11 @@
 import { ClientOnly, createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Shell, Kpi } from "@/components/Shell";
-import { ComContaBase, OrigemConta } from "@/components/ContaBase";
 import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/xeq";
-import { resumirConta } from "@/lib/conta-real";
-import { AlertasConta } from "@/components/AlertasConta";
+import { montarPainel, type ContaPainel } from "@/lib/painel";
+import type { AnaliseConta } from "@/lib/upload-conta";
+import type { ResultadoAuditoria } from "@/lib/auditoria-documental";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -21,51 +21,79 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-function Barras({ dados }: { dados: { grupo: string; valor: number }[] }) {
-  const max = Math.max(...dados.map((d) => d.valor), 1);
-  return (
-    <div className="space-y-3">
-      {dados.map((d) => (
-        <div key={d.grupo}>
-          <div className="flex justify-between gap-3 text-sm"><span className="min-w-0 truncate">{d.grupo}</span><span className="shrink-0 font-mono">{brl(d.valor)}</span></div>
-          <div className="mt-1 h-2 rounded bg-muted"><div className="h-2 rounded bg-primary" style={{ width: `${(d.valor / max) * 100}%` }} /></div>
-        </div>
-      ))}
-    </div>
-  );
-}
+const painelQuery = {
+  queryKey: ["painel-gestor"],
+  queryFn: async (): Promise<ContaPainel[]> => {
+    const { data, error } = await supabase.from("contas_enviadas")
+      .select("id, created_at, status, procedimento, convenio, paciente, nome_arquivo, total_cobrado, analise, auditoria_documental")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    return data.map((c) => ({
+      id: c.id, status: c.status, criadaEm: c.created_at,
+      rotulo: [c.paciente, c.procedimento, c.convenio].filter(Boolean).join(" · ") || c.nome_arquivo,
+      total: c.total_cobrado === null ? null : Number(c.total_cobrado),
+      analise: (c.analise as unknown as AnaliseConta) ?? null,
+      resultado: ((c.auditoria_documental as unknown as { resultado?: ResultadoAuditoria } | null)?.resultado) ?? null,
+    }));
+  },
+};
+
+const corPrioridade = { alta: "bg-destructive", media: "bg-primary", baixa: "bg-muted-foreground" } as const;
+const nomePrioridade = { alta: "Urgente", media: "Hoje", baixa: "Quando der" } as const;
 
 function Painel() {
   const sessao = useQuery({ queryKey: ["sessao"], queryFn: async () => (await supabase.auth.getUser()).data.user });
+  const q = useQuery({ ...painelQuery, enabled: !!sessao.data });
   if (sessao.isPending) return null;
   if (!sessao.data) return <p className="text-sm">Entre para ver as contas do hospital. <Link to="/auth" className="font-medium text-primary underline">Entrar</Link></p>;
+  if (q.isPending) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (q.isError) return <p className="text-sm text-destructive">Não foi possível carregar as contas. Recarregue a página.</p>;
+  const p = montarPainel(q.data);
   return (
-    <ComContaBase>{(c) => {
-      const r = resumirConta(c.analise);
-      const somaDif = r.divergencias.reduce((s, d) => s + d.diferenca, 0);
-      return (
-        <>
-          <OrigemConta c={c} />
-          <AlertasConta analise={c.analise} limite={3} />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} hint={`${c.analise.itens.length} itens lidos`} />
-            <Kpi label="Não identificado" value={r.naoIdentificado === null ? "—" : brl(r.naoIdentificado)} tone="loss" hint="Total menos itens lidos" />
-            <Kpi label="Cálculos divergentes" value={String(r.divergencias.length)} hint={brl(somaDif)} />
-          </div>
-          <section className="rounded-xl border bg-card p-6">
-            <h2 className="mb-5 font-medium">Composição da conta</h2>
-            <Barras dados={r.porGrupo} />
-          </section>
-          <Link to="/auditoria" className="inline-block text-sm font-medium text-primary hover:underline">Ver detalhes da conta →</Link>
-        </>
-      );
-    }}</ComContaBase>
+    <>
+      <div className="grid gap-4 sm:grid-cols-4">
+        <Kpi label="A recuperar" value={brl(p.aRecuperar)} tone="ok" hint="Usado e não cobrado" />
+        <Kpi label="Risco de glosa" value={brl(p.riscoGlosa)} tone="loss" hint="Cobrado sem documento" />
+        <Kpi label="Contas com pendência" value={String(p.contasComPendencia)} hint={`de ${p.analisadas} analisadas`} />
+        <Kpi label="Ações abertas" value={String(p.acoes.length)} hint={`${p.acoes.filter((a) => a.prioridade === "alta").length} urgentes`} />
+      </div>
+      <section className="rounded-xl border bg-card">
+        <div className="flex items-center justify-between border-b px-6 py-4">
+          <h2 className="font-medium">O que fazer agora</h2>
+          <Link to="/auditoria" className="text-sm font-medium text-primary hover:underline">Abrir contas →</Link>
+        </div>
+        {p.acoes.length === 0 ? (
+          <p className="px-6 py-8 text-sm text-muted-foreground">Nenhuma pendência. Envie uma nova conta em Contas.</p>
+        ) : (
+          <ul className="divide-y">
+            {p.acoes.slice(0, 12).map((a, i) => (
+              <li key={i}>
+                <Link to="/auditoria" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-3 hover:bg-muted/50">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${corPrioridade[a.prioridade]}`} title={nomePrioridade[a.prioridade]} />
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{a.titulo}</div>
+                      <div className="truncate text-xs text-muted-foreground">{a.conta}</div>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    {a.valor !== null && <div className="font-mono text-sm">{brl(a.valor)}</div>}
+                    <div className="text-xs text-muted-foreground">{nomePrioridade[a.prioridade]}</div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {p.acoes.length > 12 && <p className="border-t px-6 py-3 text-xs text-muted-foreground">+ {p.acoes.length - 12} ações em Contas</p>}
+      </section>
+    </>
   );
 }
 
 function Index() {
   return (
-    <Shell title="Início" subtitle="Tudo que foi usado no prontuário deve estar na conta do paciente.">
+    <Shell title="Início" subtitle="O que precisa ser feito, do mais urgente ao menos urgente.">
       <ClientOnly fallback={null}><Painel /></ClientOnly>
     </Shell>
   );
