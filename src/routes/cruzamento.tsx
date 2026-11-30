@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { Shell } from "@/components/Shell";
+import { EtiquetaOpme } from "@/components/EtiquetaOpme";
 import { brl } from "@/lib/xeq";
 import { cirurgias, cruzar, documentos, divergenciasCirurgia, impactoCirurgia } from "@/lib/cruzamento";
 
@@ -53,6 +54,15 @@ function Cruzamento() {
               </ul>
             )}
           </section>
+          {c.registros.some((r) => r.etiqueta) && (
+            <section className="rounded-lg border bg-card p-5">
+              <h3 className="text-sm font-medium">Etiquetas de OPME</h3>
+              <p className="text-xs text-muted-foreground mb-3">Envie a foto da etiqueta guardada: lote, série e registro ANVISA são lidos e conferidos com o registro da ala de OPME.</p>
+              <div className="space-y-3">
+                {c.registros.map((r) => r.etiqueta && <EtiquetaOpme key={c.id + r.descricao} descricao={r.descricao} registrada={r.etiqueta} />)}
+              </div>
+            </section>
+          )}
           <section className="rounded-lg border bg-card p-5">
             <h3 className="text-sm font-medium mb-3">Quantidade registrada em cada documento</h3>
             <div className="overflow-x-auto">

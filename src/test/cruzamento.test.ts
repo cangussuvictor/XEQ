@@ -26,3 +26,15 @@ describe("regras por tipo de item", () => {
     expect(regras["Material de enfermagem"]).toEqual(["Ficha de enfermagem"]);
   });
 });
+
+describe("OPME", () => {
+  it("OPME exige registro da OPME e descrição cirúrgica", async () => {
+    const { regras } = await import("../lib/cruzamento");
+    expect(regras.OPME).toEqual(["OPME", "Descrição cirúrgica"]);
+  });
+  it("etiqueta confere lote, série e registro, ignorando pontuação", async () => {
+    const { conferirEtiqueta } = await import("../lib/cruzamento");
+    const r = conferirEtiqueta({ lote: "K24-7781", serie: "SN-559012", registroAnvisa: "10345160561" }, { lote: "k24 7781", serie: "SN559013", registroAnvisa: "1034.516.0561" });
+    expect(r.map((l) => l.ok)).toEqual([true, false, true]);
+  });
+});

@@ -32,3 +32,4 @@ use the editor.
 - Billing/cost logic lives in src/lib/xeq.ts (pure functions, tested in src/test/xeq.test.ts); cost averages use quantity USED, not billed, so package pricing reflects real consumption.
 - Sample data only (no backend yet); swap `contas` for real data when Lovable Cloud is added.
 - Document cross-check (Descrição cirúrgica × ficha anestésica × farmácia × enfermagem × OPME) lives in src/lib/cruzamento.ts, tested in src/test/cruzamento.test.ts; the highest quantity among documents is the reference and each required document registering less is a divergence.
+- OPME label photos are read by a server fn (src/lib/etiqueta.functions.ts, AI Gateway openai/gpt-6.1-terra — allowed by workspace retention policy) and compared by conferirEtiqueta in src/lib/cruzamento.ts.
