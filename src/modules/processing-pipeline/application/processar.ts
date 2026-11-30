@@ -4,6 +4,7 @@ import { gerarAlertas } from "@/lib/alertas";
 import { avaliarQualidade } from "@/modules/ai-processing/domain/qualidade";
 import { TIPOS_CONTA, TAMANHO_MAXIMO_CONTA, MAXIMO_ARQUIVOS_CONTA } from "@/lib/upload-conta";
 import { erro } from "@/modules/shared/erros";
+import { erroConteudo } from "@/modules/shared/assinatura-arquivo";
 import { arredondarCentavos } from "@/modules/shared/dinheiro";
 import type { LeitorIA, ParteParaLeitura } from "@/modules/document-management/application/ports";
 import {
@@ -83,6 +84,8 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
         let bytes: Uint8Array;
         try { bytes = await d.arquivos.baixar(a); } catch (e) { throw erro("FALHA_ARMAZENAMENTO", `Arquivo ${a.nome} não está no armazenamento.`, e); }
         if (bytes.byteLength !== a.tamanho) throw erro("VALIDACAO", `Arquivo ${a.nome} incompleto no armazenamento (${bytes.byteLength} de ${a.tamanho} bytes).`);
+        const conteudoInvalido = erroConteudo(bytes, a.mime);
+        if (conteudoInvalido) throw erro("VALIDACAO", `Arquivo ${a.nome} recusado: ${conteudoInvalido}.`);
         const sha256 = await d.sha256(bytes);
         await d.arquivos.gravarHash(contaId, a.ordem, sha256); // idempotente: mesmo conteúdo, mesmo hash
         comHash.push({ ordem: a.ordem, sha256 });

@@ -1,3 +1,4 @@
+import { erroConteudo } from "@/modules/shared/assinatura-arquivo";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { erro } from "@/modules/shared/erros";
@@ -73,7 +74,10 @@ export function armazenamentoSupabase(db: Cliente): Armazenamento {
     async baixarComoDataUrl(a) {
       const { data, error } = await db.storage.from(BUCKET).download(a.caminho);
       if (error || !data) throw new Error(`download ${a.caminho}: ${error?.message ?? "vazio"}`);
-      return `data:${a.mime};base64,${Buffer.from(await data.arrayBuffer()).toString("base64")}`;
+      const bytes = new Uint8Array(await data.arrayBuffer());
+      const invalido = erroConteudo(bytes, a.mime);
+      if (invalido) throw erro("VALIDACAO", `Arquivo ${a.nome} recusado: ${invalido}.`);
+      return `data:${a.mime};base64,${Buffer.from(bytes).toString("base64")}`;
     },
   };
 }

@@ -264,6 +264,39 @@ export type Database = {
         }
         Relationships: []
       }
+      eventos_seguranca: {
+        Row: {
+          ator: string | null
+          created_at: string
+          detalhe: Json
+          evento: string
+          id: number
+          recurso: string
+          recurso_id: string | null
+          user_id: string
+        }
+        Insert: {
+          ator?: string | null
+          created_at?: string
+          detalhe?: Json
+          evento: string
+          id?: never
+          recurso: string
+          recurso_id?: string | null
+          user_id: string
+        }
+        Update: {
+          ator?: string | null
+          created_at?: string
+          detalhe?: Json
+          evento?: string
+          id?: never
+          recurso?: string
+          recurso_id?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       ia_chamadas: {
         Row: {
           arquivos: number

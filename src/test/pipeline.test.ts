@@ -64,13 +64,13 @@ function cenario(o: { arquivos?: number; repetidos?: number[]; falhaExtracao?: (
   const relogio = { t: 0 };
   const f = filaMemoria(relogio);
   const n = o.arquivos ?? 7;
-  const arquivos = Array.from({ length: n }, (_, i) => ({ ordem: i + 1, nome: `f${i + 1}.jpg`, caminho: `U/C1/${i + 1}`, mime: "image/jpeg", tamanho: 4 }));
+  const arquivos = Array.from({ length: n }, (_, i) => ({ ordem: i + 1, nome: `f${i + 1}.jpg`, caminho: `U/C1/${i + 1}`, mime: "image/jpeg", tamanho: 7 }));
   const chamadas = { extracao: [] as number[], identificacao: [] as number[], downloads: 0 };
   const d: DependenciasPipeline = {
     fila: f.fila,
     arquivos: {
       listar: async () => arquivos,
-      baixar: async (a) => { chamadas.downloads++; return new TextEncoder().encode((o.repetidos ?? []).includes(a.ordem) ? "dup1" : `a${a.ordem}`.padEnd(4, "_")); },
+      baixar: async (a) => { chamadas.downloads++; return new Uint8Array([0xff, 0xd8, 0xff, ...new TextEncoder().encode((o.repetidos ?? []).includes(a.ordem) ? "dup1" : `a${a.ordem}`.padEnd(4, "_"))]); },
       gravarHash: async () => undefined,
     },
     ia: {

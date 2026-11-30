@@ -78,6 +78,20 @@
       "when": 1796070282218,
       "tag": "0010_ia_chamadas_telemetria",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796070790102,
+      "tag": "0011_eventos_seguranca",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796070898327,
+      "tag": "0012_privilegio_minimo_grants",
+      "breakpoints": true
     }
   ]
 }
