@@ -46,7 +46,7 @@ function Painel() {
         <>
           <OrigemConta c={c} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} hint={c.analise.convenio || undefined} />
+            <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} />
             <Kpi label="Itens lidos" value={String(c.analise.itens.length)} hint={`Somam ${brl(r.somaItens)}`} />
             <Kpi label="Não identificado nos itens" value={r.naoIdentificado === null ? "—" : brl(r.naoIdentificado)} tone="loss" hint="Total da conta menos itens lidos" />
             <Kpi label="Cálculos divergentes" value={String(r.divergencias.length)} hint={`Total ≠ qtd × unitário · ${brl(somaDif)}`} />

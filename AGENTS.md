@@ -30,13 +30,13 @@ use the editor.
 <!-- LOVABLE:END -->
 
 - Billing/cost logic lives in src/lib/xeq.ts (pure functions, tested in src/test/xeq.test.ts); cost averages use quantity USED, not billed, so package pricing reflects real consumption.
-- Sample data only (no backend yet); swap `contas` for real data when Lovable Cloud is added.
 - Document cross-check (Descrição cirúrgica × ficha anestésica × farmácia × enfermagem × OPME) lives in src/lib/cruzamento.ts, tested in src/test/cruzamento.test.ts; the highest quantity among documents is the reference and each required document registering less is a divergence.
 - OPME label photos are read by a server fn (src/lib/etiqueta.functions.ts, AI Gateway openai/gpt-6.1-terra — allowed by workspace retention policy) and compared by conferirEtiqueta in src/lib/cruzamento.ts.
 
 ## Project rules
 - Data lives in Lovable Cloud; every app table is owned per user (user_id + RLS by auth.uid()) — patient data must never be readable by other accounts until hospital/team sharing is designed.
 - Signed-in pages live under src/routes/_authenticated/ (client-only gate); sign-in is /auth (email, Google, Lovable).
-- Surgical cross-check data access is in src/lib/cirurgias.ts (browser client + React Query key ["cirurgias"]); sample surgeries are seeded on a user's first visit.
+- Surgical cross-check data access is in src/lib/cirurgias.ts (browser client + React Query key ["cirurgias"]); no demo seeding.
 - Ward (enfermaria) cross-check logic lives in src/lib/enfermaria.ts (pure, tested in src/test/enfermaria.test.ts): prescription dose × schedule is the reference quantity; only administrations checked in the printed chart with the technician's stamp are billable.
 - Multi-file account reading (src/lib/contas.functions.ts) runs in batches of ARQUIVOS_POR_LOTE files merged by consolidarLeituras; one AI call with 13 photos was killed mid-run.
+- Painel, auditoria, custos e enfermaria read the real uploaded account via contaBaseQuery (src/lib/conta-real.ts, ["conta-base"]): latest completed account with most files; no fictitious data anywhere.
