@@ -78,7 +78,7 @@ function Medicacoes({ c }: { c: ContaBase }) {
             })}
           </tbody>
         </table>
-        <p className="mt-3 text-xs text-muted-foreground">Só é faturável a aplicação checada no prontuário impresso com carimbo da técnica. Preços Brasíndice entram quando o arquivo do hospital for carregado.</p>
+        <p className="mt-3 text-xs text-muted-foreground">Só é faturável a aplicação checada no prontuário impresso com carimbo da técnica. Preços: Brasíndice, conforme impressos na conta.</p>
       </section>
     </>
   );

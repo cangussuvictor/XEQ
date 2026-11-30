@@ -3,4 +3,4 @@
 - [x] Cruzamento das enfermarias (dados de exemplo; salvar e PDF real pendentes): evolução, prescrição, enfermagem, nutrição, fisioterapia; quantidade calculada pela prescrição (dose × horário); farmácia × técnica × aprazamento com carimbo no prontuário impresso (PDF); exames solicitados checados
 - [x] Upload privado de contas reais, com leitura por IA e histórico de análises
 - [x] Envio de várias fotos como uma única conta fechada, com todos os arquivos e a análise consolidada salvos
-- [ ] Valores conforme Brasíndice — aguarda o arquivo do hospital
+- [x] Valores Brasíndice: usar os preços impressos nas contas do hospital

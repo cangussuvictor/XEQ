@@ -19,7 +19,7 @@ export function ComContaBase({ children }: { children: (c: ContaBase) => ReactNo
 export function OrigemConta({ c }: { c: ContaBase }) {
   return (
     <p className="mb-4 text-xs text-muted-foreground">
-      Base: conta real enviada em {new Date(c.enviadaEm).toLocaleString("pt-BR")} · {c.arquivos} arquivo(s) · {c.analise.itens.length} itens lidos · valores conforme impressos na conta (não Brasíndice).
+      Base: conta real enviada em {new Date(c.enviadaEm).toLocaleString("pt-BR")} · {c.arquivos} arquivo(s) · {c.analise.itens.length} itens lidos · valores Brasíndice conforme impressos na conta.
     </p>
   );
 }

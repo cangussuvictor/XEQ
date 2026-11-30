@@ -205,7 +205,7 @@ export function UploadConta() {
 
             <div className="mt-3 flex items-start gap-2 rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
               <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
-              <p>Os valores extraídos vêm da conta enviada. A conferência com a Brasíndice será feita quando a tabela atualizada e licenciada do hospital for fornecida.</p>
+              <p>Os valores extraídos vêm da conta enviada, que já é precificada pela Brasíndice.</p>
             </div>
             {processandoId && (
               <div className="mt-4 flex items-center gap-2 text-sm text-primary" role="status">
