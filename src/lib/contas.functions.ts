@@ -1,3 +1,4 @@
+import { MAXIMO_ARQUIVOS_CONTA } from "@/lib/upload-conta";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -21,7 +22,7 @@ export const registrarEnvioConta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((d) => z.object({
     contaId: z.string().uuid(),
-    arquivos: z.array(z.object({ nome: z.string().min(1).max(255), mime: z.string().max(100), tamanho: z.number().int() })).min(1).max(20),
+    arquivos: z.array(z.object({ nome: z.string().min(1).max(255), mime: z.string().max(100), tamanho: z.number().int() })).min(1).max(MAXIMO_ARQUIVOS_CONTA),
   }).parse(d))
   .handler(({ data, context }) => executarNaFronteira("registrarEnvio", { contaId: data.contaId, usuario: context.userId },
     () => registrarEnvio(deps(context), { usuarioId: context.userId, contaId: data.contaId, arquivos: data.arquivos })));

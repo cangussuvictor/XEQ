@@ -1,5 +1,5 @@
 export const TAMANHO_MAXIMO_CONTA = 20 * 1024 * 1024;
-export const MAXIMO_ARQUIVOS_CONTA = 20;
+export const MAXIMO_ARQUIVOS_CONTA = 100;
 export const TIPOS_CONTA = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 
 export interface ItemContaLida {

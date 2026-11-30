@@ -15,7 +15,7 @@ export interface Dependencias {
 
 /**
  * Registrar envio.
- * Pré: usuário autenticado; 1–20 arquivos PDF/JPG/PNG/WebP até 20 MB. Autorização: caminhos só na pasta do usuário (verificado também no banco).
+ * Pré: usuário autenticado; 1–100 arquivos PDF/JPG/PNG/WebP até 20 MB. Autorização: caminhos só na pasta do usuário (verificado também no banco).
  * Efeito: envio + arquivos gravados numa transação. Falha: nada gravado. Resultado: caminhos onde o cliente deve enviar cada arquivo.
  */
 export async function registrarEnvio(d: Pick<Dependencias, "envios">, cmd: { usuarioId: string; contaId: string; arquivos: ArquivoDeclarado[] }) {

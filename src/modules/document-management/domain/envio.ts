@@ -8,7 +8,7 @@ const nomeSeguro = (nome: string, i: number) =>
 
 /**
  * Planeja onde cada arquivo do envio será guardado.
- * Invariantes: 1 a 20 arquivos válidos; todo caminho fica em <usuario>/<envio>/; ordem começa em 1, sem repetição.
+ * Invariantes: 1 a 100 arquivos válidos; todo caminho fica em <usuario>/<envio>/; ordem começa em 1, sem repetição.
  * Devolve a mensagem de validação quando o envio é inválido.
  */
 export function planejarEnvio(usuarioId: string, contaId: string, arquivos: readonly ArquivoDeclarado[]): ArquivoPlanejado[] | string {

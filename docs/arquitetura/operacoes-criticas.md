@@ -3,7 +3,7 @@
 Todas exigem sessão (`requireSupabaseAuth`) e rodam com o cliente do próprio usuário: a RLS é a autorização final (fail-safe). O teste `src/test/casos-de-uso-envio.test.ts` falha se alguma server function em `src/lib` ficar sem sessão.
 
 ## registrarEnvio (`registrarEnvioConta`)
-- **Pré-condições:** 1–20 arquivos PDF/JPG/PNG/WebP de até 20 MB; `contaId` UUID novo.
+- **Pré-condições:** 1–100 arquivos PDF/JPG/PNG/WebP de até 20 MB; `contaId` UUID novo.
 - **Autorização:** usuário autenticado; todo caminho em `<auth.uid()>/<contaId>/` (validado no domínio e de novo na função `registrar_envio_conta` do banco).
 - **Invariantes:** ordem 1..N única; envio e lista de arquivos existem juntos.
 - **Efeitos:** cria `contas_enviadas` + `arquivos_conta` numa transação (RPC). Os bytes sobem depois, do navegador, para a pasta privada.

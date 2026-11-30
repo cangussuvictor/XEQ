@@ -28,14 +28,14 @@ describe("upload de conta hospitalar", () => {
     ])).toBeNull();
   });
 
-  it("limita cada conta a 20 arquivos", () => {
-    expect(MAXIMO_ARQUIVOS_CONTA).toBe(20);
-    const arquivos = Array.from({ length: 21 }, (_, indice) => ({
+  it("limita cada conta a 100 arquivos", () => {
+    expect(MAXIMO_ARQUIVOS_CONTA).toBe(100);
+    const arquivos = Array.from({ length: 101 }, (_, indice) => ({
       name: `foto-${indice + 1}.jpg`,
       type: "image/jpeg",
       size: 500_000,
     }));
-    expect(erroArquivosConta(arquivos)).toContain("20 arquivos");
+    expect(erroArquivosConta(arquivos)).toContain("100 arquivos");
   });
 
   it("aponta qual foto do envio múltiplo precisa ser substituída", () => {

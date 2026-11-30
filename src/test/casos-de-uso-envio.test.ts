@@ -61,8 +61,8 @@ describe("registrar envio", () => {
     expect(await codigo(registrarEnvio(d, { usuarioId: U, contaId: C, arquivos: [{ nome: "a.exe", mime: "application/x-msdownload", tamanho: 5 }] }))).toBe("VALIDACAO");
     expect(estado.registrado).toHaveLength(0);
   });
-  it("mais de 20 arquivos é inválido", () => {
-    expect(typeof planejarEnvio(U, C, Array.from({ length: 21 }, () => ({ nome: "a.jpg", mime: "image/jpeg", tamanho: 1 })))).toBe("string");
+  it("mais de 100 arquivos é inválido", () => {
+    expect(typeof planejarEnvio(U, C, Array.from({ length: 101 }, () => ({ nome: "a.jpg", mime: "image/jpeg", tamanho: 1 })))).toBe("string");
   });
   it("cancelar envio inexistente devolve NAO_ENCONTRADO", async () => {
     const { d, estado } = cenario(); estado.existe = false;
