@@ -4,3 +4,5 @@
 - [x] Upload privado de contas reais, com leitura por IA e histórico de análises
 - [x] Envio de várias fotos como uma única conta fechada, com todos os arquivos e a análise consolidada salvos
 - [x] Valores Brasíndice: usar os preços impressos nas contas do hospital
+
+- [ ] Integração com o sistema da farmácia (prescrição × dispensação) — aguardando nome do sistema e forma de acesso.
