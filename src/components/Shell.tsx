@@ -5,7 +5,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 const nav = [
   { to: "/", label: "Visão geral" },
-  { to: "/cruzamento", label: "Cruzamento de documentos" },
+  { to: "/cruzamento", label: "Cruzamento cirúrgico" },
+  { to: "/enfermaria", label: "Cruzamento na enfermaria" },
   { to: "/auditoria", label: "Auditoria de contas" },
   { to: "/custos", label: "Custo por procedimento" },
 ] as const;

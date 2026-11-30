@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuditoriaRouteImport } from './routes/auditoria'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CustosRouteImport } from './routes/custos'
+import { Route as EnfermariaRouteImport } from './routes/enfermaria'
 import { Route as AuthenticatedCruzamentoRouteImport } from './routes/_authenticated/cruzamento'
 
 const IndexRoute = IndexRouteImport.update({
@@ -40,6 +41,11 @@ const CustosRoute = CustosRouteImport.update({
   path: '/custos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const EnfermariaRoute = EnfermariaRouteImport.update({
+  id: '/enfermaria',
+  path: '/enfermaria',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedCruzamentoRoute = AuthenticatedCruzamentoRouteImport.update({
   id: '/cruzamento',
   path: '/cruzamento',
@@ -51,6 +57,7 @@ export interface FileRoutesByFullPath {
   '/auditoria': typeof AuditoriaRoute
   '/auth': typeof AuthRoute
   '/custos': typeof CustosRoute
+  '/enfermaria': typeof EnfermariaRoute
   '/cruzamento': typeof AuthenticatedCruzamentoRoute
 }
 export interface FileRoutesByTo {
@@ -58,6 +65,7 @@ export interface FileRoutesByTo {
   '/auditoria': typeof AuditoriaRoute
   '/auth': typeof AuthRoute
   '/custos': typeof CustosRoute
+  '/enfermaria': typeof EnfermariaRoute
   '/cruzamento': typeof AuthenticatedCruzamentoRoute
 }
 export interface FileRoutesById {
@@ -67,13 +75,15 @@ export interface FileRoutesById {
   '/auditoria': typeof AuditoriaRoute
   '/auth': typeof AuthRoute
   '/custos': typeof CustosRoute
+  '/enfermaria': typeof EnfermariaRoute
   '/_authenticated/cruzamento': typeof AuthenticatedCruzamentoRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/auditoria' | '/auth' | '/custos' | '/cruzamento'
+  fullPaths:
+    '/' | '/auditoria' | '/auth' | '/custos' | '/enfermaria' | '/cruzamento'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/auditoria' | '/auth' | '/custos' | '/cruzamento'
+  to: '/' | '/auditoria' | '/auth' | '/custos' | '/enfermaria' | '/cruzamento'
   id:
     | '__root__'
     | '/'
@@ -81,6 +91,7 @@ export interface FileRouteTypes {
     | '/auditoria'
     | '/auth'
     | '/custos'
+    | '/enfermaria'
     | '/_authenticated/cruzamento'
   fileRoutesById: FileRoutesById
 }
@@ -90,6 +101,7 @@ export interface RootRouteChildren {
   AuditoriaRoute: typeof AuditoriaRoute
   AuthRoute: typeof AuthRoute
   CustosRoute: typeof CustosRoute
+  EnfermariaRoute: typeof EnfermariaRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -129,6 +141,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CustosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/enfermaria': {
+      id: '/enfermaria'
+      path: '/enfermaria'
+      fullPath: '/enfermaria'
+      preLoaderRoute: typeof EnfermariaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/cruzamento': {
       id: '/_authenticated/cruzamento'
       path: '/cruzamento'
@@ -156,6 +175,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuditoriaRoute: AuditoriaRoute,
   AuthRoute: AuthRoute,
   CustosRoute: CustosRoute,
+  EnfermariaRoute: EnfermariaRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
