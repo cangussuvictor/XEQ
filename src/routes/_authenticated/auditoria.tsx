@@ -4,6 +4,7 @@ import { resumirConta } from "@/lib/conta-real";
 import { Shell } from "@/components/Shell";
 import { UploadConta } from "@/components/UploadConta";
 import { brl } from "@/lib/xeq";
+import { AlertasConta } from "@/components/AlertasConta";
 
 export const Route = createFileRoute("/_authenticated/auditoria")({
   head: () => ({
@@ -25,7 +26,8 @@ function Auditoria() {
       <UploadConta />
       <ComContaBase>{(c) => {
         const r = resumirConta(c.analise);
-        return (
+        return (<>
+          <AlertasConta analise={c.analise} />
           <section className="rounded-lg border bg-card p-5">
             <h2 className="font-medium">Divergências de cálculo na conta</h2>
             <p className="mt-1 mb-4 text-xs text-muted-foreground">Itens em que o total impresso difere de quantidade × valor unitário. Confirme se é taxa/ajuste contratual do convênio ou erro de lançamento.</p>
@@ -50,7 +52,7 @@ function Auditoria() {
               </table>
             </div>
           </section>
-        );
+        </>);
       }}</ComContaBase>
     </Shell>
   );

@@ -5,6 +5,7 @@ import { ComContaBase, OrigemConta } from "@/components/ContaBase";
 import { supabase } from "@/integrations/supabase/client";
 import { brl } from "@/lib/xeq";
 import { resumirConta } from "@/lib/conta-real";
+import { AlertasConta } from "@/components/AlertasConta";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -45,6 +46,7 @@ function Painel() {
       return (
         <>
           <OrigemConta c={c} />
+          <AlertasConta analise={c.analise} limite={5} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Kpi label="Total da conta" value={r.totalConta === null ? "Não identificado" : brl(r.totalConta)} />
             <Kpi label="Itens lidos" value={String(c.analise.itens.length)} hint={`Somam ${brl(r.somaItens)}`} />
