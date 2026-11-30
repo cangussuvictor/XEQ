@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { executarNaFronteira } from "@/modules/shared/fronteira";
 import { iniciarProcessamento, processarExecucao, type DependenciasPipeline } from "@/modules/processing-pipeline/application/processar";
-import { arquivosSupabase, cancelarExecucao, filaSupabase, reprocessarExecucao, revisarExecucao, sha256Hex } from "@/modules/processing-pipeline/infrastructure/supabase.server";
+import { arquivosSupabase, precosSupabase, cancelarExecucao, filaSupabase, reprocessarExecucao, revisarExecucao, sha256Hex } from "@/modules/processing-pipeline/infrastructure/supabase.server";
 import { analiseSchema, leituraSchema, criarLeitorGateway } from "@/modules/ai-processing/infrastructure/gateway.server";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { registrarChamadaSupabase } from "@/modules/ai-processing/infrastructure/telemetria.server";
@@ -13,7 +13,7 @@ import { ETAPAS } from "@/modules/processing-pipeline/domain/pipeline";
 
 /** Fronteiras da esteira: autenticam, validam o DTO e delegam. O dono é sempre o usuário da sessão. */
 const deps = (userId: string): DependenciasPipeline => ({
-  fila: filaSupabase(supabaseAdmin, userId), arquivos: arquivosSupabase(supabaseAdmin, userId), ia: criarLeitorGateway(registrarChamadaSupabase(supabaseAdmin, userId)),
+  fila: filaSupabase(supabaseAdmin, userId), arquivos: arquivosSupabase(supabaseAdmin, userId), precosReferencia: precosSupabase(supabaseAdmin, userId), ia: criarLeitorGateway(registrarChamadaSupabase(supabaseAdmin, userId)),
   validarAnalise: (x) => analiseSchema.parse(x) as AnaliseConta, validarLeitura: (x) => leituraSchema.parse(x) as LeituraDocumental,
   sha256: sha256Hex, agora: () => Date.now(),
   log: (e) => console.info(JSON.stringify({ ...e, usuario: userId })),

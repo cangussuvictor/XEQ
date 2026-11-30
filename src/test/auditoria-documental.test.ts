@@ -40,3 +40,30 @@ describe("auditoria documental", () => {
     expect(c.impacto).toBe(-10);
   });
 });
+
+describe("ficha de sala, evolução de enfermagem e preço do banco", () => {
+  it("ficha de sala vale como registro da farmácia no bloco", () => {
+    const r = auditarDocumentos(leitura([
+      reg({ documento: "Ficha anestésica", item: "Fentanil", tipoItem: "Medicação anestésica", quantidade: 2 }),
+      reg({ documento: "Gasto de sala", item: "Fentanil", tipoItem: "Medicação anestésica", quantidade: 1 }),
+    ]));
+    expect(r.documentosAusentes).not.toContain("Farmácia");
+    expect(r.falhas.map((f) => f.mensagem)).toContain("Ficha anestésica registra 2, mas Farmácia registra só 1");
+  });
+  it("evolução diária de enfermagem comprova jelco, agulha, seringa e equipo", () => {
+    const r = auditarDocumentos(leitura([
+      reg({ documento: "Evolução", item: "Jelco 20", tipoItem: "Material de enfermagem", quantidade: 2 }),
+      reg({ documento: "Conta", item: "Jelco 20", tipoItem: "Material de enfermagem", quantidade: 1, valorUnitario: 4 }),
+    ]));
+    expect(r.documentosAusentes).not.toContain("Ficha de enfermagem");
+    expect(r.itens[0]).toMatchObject({ aCobrar: 2, cobrado: 1, situacao: "Cobrado a menos", impacto: 4 });
+  });
+  it("item não cobrado sem preço na conta é precificado pelo banco de contas", () => {
+    const r = auditarDocumentos(leitura([
+      reg({ documento: "Ficha de enfermagem", item: "Seringa 10ml", tipoItem: "Material de enfermagem", quantidade: 3 }),
+      reg({ documento: "Conta", item: "Dipirona", tipoItem: "Medicamento", quantidade: 0 }),
+    ]), { "SERINGA 10ML": 1.5 });
+    const i = r.itens.find((x) => x.item === "Seringa 10ml")!;
+    expect(i).toMatchObject({ valorUnitario: 1.5, origemPreco: "banco", impacto: 4.5 });
+  });
+});

@@ -32,7 +32,26 @@ export interface LeituraDocumental {
 }
 
 /** Versão das regras de auditoria: gravada em cada conferência para reprodutibilidade. Mude ao alterar regras. */
-export const VERSAO_REGRAS = "2026-11-30.2";
+export const VERSAO_REGRAS = "2026-11-30.3";
+
+/**
+ * Folhas que valem por outra no cruzamento: a ficha de sala (gasto de sala) é o registro da farmácia no bloco;
+ * a evolução diária da enfermagem registra os materiais de enfermagem (jelco, agulha, seringa, equipo) na enfermaria.
+ */
+export const documentosEquivalentes: Partial<Record<TipoDocumento, TipoDocumento[]>> = {
+  "Farmácia": ["Gasto de sala"],
+  "Ficha de enfermagem": ["Evolução"],
+};
+
+/** Preço unitário de referência por item (nome normalizado), vindo das contas já salvas (Brasíndice impresso). */
+export type TabelaPrecos = Readonly<Record<string, number>>;
+
+export function precoDaTabela(tabela: TabelaPrecos, item: string): number | null {
+  const n = normalizarNome(item);
+  if (tabela[n] !== undefined) return tabela[n]!;
+  const chave = Object.keys(tabela).find((k) => mesmoItem(k, item));
+  return chave === undefined ? null : tabela[chave]!;
+}
 
 /** Documentos que precisam registrar cada tipo de item (regras do hospital). */
 export const documentosObrigatorios: Record<TipoItem, TipoDocumento[]> = {
@@ -73,6 +92,8 @@ export interface ItemAuditado {
   situacao: Situacao;
   /** Valor a lançar (positivo) ou com risco de glosa (negativo). */
   impacto: number | null;
+  /** De onde veio o preço: a própria conta ou contas já salvas no banco. */
+  origemPreco?: "conta" | "banco";
   etiqueta?: { lote: string; serie: string; registroAnvisa: string };
 }
 
@@ -86,7 +107,7 @@ export interface ResultadoAuditoria {
   totalALancar: number;
 }
 
-export function auditarDocumentos(l: LeituraDocumental): ResultadoAuditoria {
+export function auditarDocumentos(l: LeituraDocumental, precos: TabelaPrecos = {}): ResultadoAuditoria {
   const enviados = [...new Set([...l.documentos.map((d) => d.tipo), ...l.registros.map((r) => r.documento)])];
   const temConta = enviados.includes("Conta");
   const grupos: { nome: string; regs: RegistroDocumento[] }[] = [];
@@ -109,13 +130,16 @@ export function auditarDocumentos(l: LeituraDocumental): ResultadoAuditoria {
     // Medicação na enfermaria: só o que foi checado com carimbo é cobrável.
     const aCobrar = tipoItem === "Medicamento" && enviados.includes("Checagem/aprazamento") ? (qtd["Checagem/aprazamento"] ?? 0) : referencia;
     const etq = regs.find((r) => r.documento === "Etiqueta OPME" || (r.lote || r.serie || r.registroAnvisa));
-    const valorUnitario = regs.find((r) => r.documento === "Conta" && r.valorUnitario !== null)?.valorUnitario ?? regs.find((r) => r.valorUnitario !== null)?.valorUnitario ?? null;
+    const precoLido = regs.find((r) => r.documento === "Conta" && r.valorUnitario !== null)?.valorUnitario ?? regs.find((r) => r.valorUnitario !== null)?.valorUnitario ?? null;
+    const precoBanco = precoLido === null ? precoDaTabela(precos, nome) : null;
+    const valorUnitario = precoLido ?? precoBanco;
     const cobrado = temConta ? (qtd.Conta ?? 0) : null;
 
     for (const d of documentosObrigatorios[tipoItem]) {
       if (d === "Etiqueta OPME") continue;
-      if (!enviados.includes(d)) { ausentes.add(d); continue; }
-      const q = qtd[d] ?? 0;
+      const aceitos = [d, ...(documentosEquivalentes[d] ?? [])];
+      if (!aceitos.some((x) => enviados.includes(x))) { ausentes.add(d); continue; }
+      const q = Math.max(0, ...aceitos.map((x) => qtd[x] ?? 0));
       const base = Math.max(referencia, qtd.Conta ?? 0);
       if (q < base) falhas.push({ regra: `documento-obrigatorio:${tipoItem}:${d}`,
         gravidade: tipoItem === "OPME" || q === 0 ? "alta" : "media", item: nome,
@@ -135,7 +159,10 @@ export function auditarDocumentos(l: LeituraDocumental): ResultadoAuditoria {
       if (situacao === "Cobrado a mais")
         falhas.push({ regra: "cobranca.a-maior", gravidade: "alta", item: nome, mensagem: `Conta cobra ${cobrado}, documentos sustentam só ${aCobrar}: risco de glosa` });
     }
+    if (precoBanco !== null && aCobrar > 0 && (cobrado ?? 0) < aCobrar)
+      falhas.push({ regra: "preco.referencia-banco", gravidade: "media", item: nome, mensagem: `Sem preço na conta: precificado pelo banco de contas (Brasíndice impresso) a ${precoBanco.toFixed(2)} por unidade` });
     return { item: nome, tipoItem, qtd, aCobrar, cobrado, valorUnitario, situacao, impacto,
+      ...(valorUnitario !== null ? { origemPreco: precoLido !== null ? "conta" as const : "banco" as const } : {}),
       ...(etq && (etq.lote || etq.serie || etq.registroAnvisa) ? { etiqueta: { lote: etq.lote, serie: etq.serie, registroAnvisa: etq.registroAnvisa } } : {}) };
   });
   for (const f of l.falhasObservadas) falhas.push({ regra: "ia.falha-observada", gravidade: "media", item: "Leitura", mensagem: f });

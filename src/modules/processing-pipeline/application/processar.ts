@@ -1,5 +1,5 @@
 import { consolidarLeituras, dividirEmLotes, type AnaliseConta } from "@/lib/upload-conta";
-import { auditarDocumentos, juntarLeituras, VERSAO_REGRAS, type LeituraDocumental } from "@/lib/auditoria-documental";
+import { auditarDocumentos, juntarLeituras, VERSAO_REGRAS, type LeituraDocumental, type TabelaPrecos } from "@/lib/auditoria-documental";
 import { gerarAlertas } from "@/lib/alertas";
 import { avaliarQualidade } from "@/modules/ai-processing/domain/qualidade";
 import { TIPOS_CONTA, TAMANHO_MAXIMO_CONTA, MAXIMO_ARQUIVOS_CONTA } from "@/lib/upload-conta";
@@ -24,6 +24,8 @@ export interface DependenciasPipeline {
   agora: () => number;
   aleatorio?: () => number;
   log?: (evento: Record<string, unknown>) => void;
+  /** Preços unitários das outras contas já analisadas do mesmo dono (Brasíndice impresso). */
+  precosReferencia?: (excetoContaId: string) => Promise<TabelaPrecos>;
 }
 
 /**
@@ -151,7 +153,8 @@ export async function executarEtapa(d: DependenciasPipeline, contaId: string, t:
     }
     case "auditoria": {
       const { analise, leitura } = de<{ analise: AnaliseConta; leitura: LeituraDocumental }>(rs, "normalizacao");
-      const resultado = auditarDocumentos(leitura);
+      const precos = d.precosReferencia ? await d.precosReferencia(contaId) : {};
+      const resultado = auditarDocumentos(leitura, precos);
       const conferencia = {
         versao: 1 as const, modelo: d.ia.modelo, versaoPrompt: d.ia.versaoPrompt, versaoRegras: VERSAO_REGRAS,
         em: new Date(d.agora()).toISOString(), leitura, resultado,

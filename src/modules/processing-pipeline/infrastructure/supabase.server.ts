@@ -1,3 +1,4 @@
+import { normalizarNome, type TabelaPrecos } from "@/lib/auditoria-documental";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Json } from "@/integrations/supabase/types";
 import { erro } from "@/modules/shared/erros";
@@ -76,6 +77,22 @@ export function arquivosSupabase(admin: Cliente, usuarioId: string): FonteArquiv
       const { error } = await admin.from("arquivos_conta").update({ sha256 }).eq("conta_id", contaId).eq("user_id", usuarioId).eq("ordem", ordem);
       if (error) throw falhou("gravarHash", error);
     },
+  };
+}
+
+/** Tabela de preços a partir das contas concluídas do dono: o preço impresso mais recente de cada item. */
+export function precosSupabase(admin: Cliente, usuarioId: string) {
+  return async (excetoContaId: string): Promise<TabelaPrecos> => {
+    const { data, error } = await admin.from("contas_enviadas").select("id, analise")
+      .eq("user_id", usuarioId).eq("status", "concluida").neq("id", excetoContaId).not("analise", "is", null)
+      .order("created_at", { ascending: true });
+    if (error) throw falhou("precosReferencia", error);
+    const tabela: Record<string, number> = {};
+    for (const c of data) {
+      const itens = (c.analise as { itens?: { descricao?: string; valorUnitario?: number | null }[] } | null)?.itens ?? [];
+      for (const i of itens) if (i.descricao && typeof i.valorUnitario === "number" && i.valorUnitario > 0) tabela[normalizarNome(i.descricao)] = i.valorUnitario;
+    }
+    return tabela;
   };
 }
 
