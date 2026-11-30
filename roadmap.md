@@ -5,4 +5,4 @@
 - [x] Envio de várias fotos como uma única conta fechada, com todos os arquivos e a análise consolidada salvos
 - [x] Valores Brasíndice: usar os preços impressos nas contas do hospital
 
-- [ ] Integração com o sistema da farmácia (prescrição × dispensação) — aguardando nome do sistema e forma de acesso.
+- [ ] Integração com o sistema da farmácia (prescrição × dispensação) — sistemas Tasy e MV; aguardando forma de acesso (API com credenciais do hospital ou relatório exportado).
