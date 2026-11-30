@@ -28,3 +28,6 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+- Billing/cost logic lives in src/lib/xeq.ts (pure functions, tested in src/test/xeq.test.ts); cost averages use quantity USED, not billed, so package pricing reflects real consumption.
+- Sample data only (no backend yet); swap `contas` for real data when Lovable Cloud is added.

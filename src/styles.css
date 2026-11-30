@@ -153,3 +153,28 @@
     color: var(--color-foreground);
   }
 }
+
+/* XEQ design: clinical ink + signal green */
+:root {
+  --background: oklch(0.975 0.006 240);
+  --foreground: oklch(0.2 0.03 250);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.03 250);
+  --primary: oklch(0.42 0.11 165);
+  --primary-foreground: oklch(0.98 0.01 165);
+  --muted: oklch(0.94 0.008 240);
+  --muted-foreground: oklch(0.5 0.02 250);
+  --accent: oklch(0.93 0.04 165);
+  --accent-foreground: oklch(0.3 0.08 165);
+  --destructive: oklch(0.58 0.2 27);
+  --border: oklch(0.9 0.01 240);
+  --sidebar-ink: oklch(0.2 0.035 250);
+  --warn: oklch(0.75 0.15 70);
+}
+@theme inline {
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-warn: var(--warn);
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+body { font-family: var(--font-sans); }
