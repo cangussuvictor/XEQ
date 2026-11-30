@@ -6,14 +6,15 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { analisarConta } from "@/lib/contas.functions";
 import { brl } from "@/lib/xeq";
-import { erroArquivoConta, type AnaliseConta } from "@/lib/upload-conta";
+import { erroArquivosConta, MAXIMO_ARQUIVOS_CONTA, type AnaliseConta } from "@/lib/upload-conta";
 
-type ContaEnviada = Tables<"contas_enviadas">;
+type ArquivoConta = Tables<"arquivos_conta">;
+type ContaEnviada = Tables<"contas_enviadas"> & { arquivos_conta: ArquivoConta[] };
 
 const rotuloStatus: Record<string, string> = {
   enviado: "Aguardando leitura",
-  processando: "Lendo documento",
-  concluida: "Leitura concluída",
+  processando: "Lendo todos os arquivos",
+  concluida: "Análise completa salva",
   erro: "Revisar leitura",
 };
 
@@ -22,6 +23,7 @@ export function UploadConta() {
   const [contas, setContas] = useState<ContaEnviada[]>([]);
   const [selecionadaId, setSelecionadaId] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [progressoEnvio, setProgressoEnvio] = useState("");
   const [processandoId, setProcessandoId] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const analisar = useServerFn(analisarConta);
@@ -29,15 +31,19 @@ export function UploadConta() {
   const carregar = useCallback(async () => {
     const { data, error: erroLista } = await supabase
       .from("contas_enviadas")
-      .select("*")
+      .select("*, arquivos_conta(*)")
       .order("created_at", { ascending: false })
       .limit(20);
     if (erroLista) {
       setErro("Não foi possível carregar suas contas enviadas.");
       return;
     }
-    setContas(data);
-    setSelecionadaId((atual) => data.some((c) => c.id === atual) ? atual : data[0]?.id ?? null);
+    const contasCarregadas = data.map((conta) => ({
+      ...conta,
+      arquivos_conta: [...conta.arquivos_conta].sort((a, b) => a.ordem - b.ordem),
+    }));
+    setContas(contasCarregadas);
+    setSelecionadaId((atual) => contasCarregadas.some((c) => c.id === atual) ? atual : contasCarregadas[0]?.id ?? null);
   }, []);
 
   useEffect(() => {
@@ -63,42 +69,78 @@ export function UploadConta() {
     }
   }
 
-  async function enviar(arquivo: File) {
-    const erroValidacao = erroArquivoConta(arquivo);
+  async function enviar(lista: FileList | File[]) {
+    const arquivos = Array.from(lista);
+    const erroValidacao = erroArquivosConta(arquivos);
     if (erroValidacao) return setErro(erroValidacao);
+    const primeiro = arquivos[0];
+    if (!primeiro) return;
+
     setEnviando(true);
     setErro(null);
+    setProgressoEnvio(`0/${arquivos.length}`);
+    let cadastroCriado = false;
+    const caminhosEnviados: string[] = [];
+    const id = crypto.randomUUID();
+
     try {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) throw new Error("Entre na sua conta para enviar um documento.");
-      const id = crypto.randomUUID();
-      const nomeSeguro = arquivo.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-zA-Z0-9._-]/g, "_").slice(-120) || "conta.pdf";
-      const caminho = `${auth.user.id}/${id}/${nomeSeguro}`;
+      if (!auth.user) throw new Error("Entre na sua conta para enviar documentos.");
+
+      const registros = arquivos.map((arquivo, indice) => {
+        const nomeSeguro = arquivo.name.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-zA-Z0-9._-]/g, "_").slice(-110) || `arquivo-${indice + 1}`;
+        const caminho = `${auth.user.id}/${id}/${String(indice + 1).padStart(2, "0")}-${nomeSeguro}`;
+        return {
+          conta_id: id,
+          nome_arquivo: arquivo.name,
+          caminho_arquivo: caminho,
+          tipo_mime: arquivo.type,
+          tamanho_bytes: arquivo.size,
+          ordem: indice + 1,
+        };
+      });
+      const primeiroRegistro = registros[0];
+      if (!primeiroRegistro) throw new Error("Selecione pelo menos um arquivo.");
+
       const { error: erroCadastro } = await supabase.from("contas_enviadas").insert({
         id,
-        nome_arquivo: arquivo.name,
-        caminho_arquivo: caminho,
-        tipo_mime: arquivo.type,
-        tamanho_bytes: arquivo.size,
+        nome_arquivo: primeiro.name,
+        caminho_arquivo: primeiroRegistro.caminho_arquivo,
+        tipo_mime: primeiro.type,
+        tamanho_bytes: primeiro.size,
       });
       if (erroCadastro) throw erroCadastro;
-      const { error: erroUpload } = await supabase.storage
-        .from("contas-hospitalares")
-        .upload(caminho, arquivo, { contentType: arquivo.type, upsert: false });
-      if (erroUpload) {
-        await supabase.from("contas_enviadas").delete().eq("id", id);
-        throw erroUpload;
+      cadastroCriado = true;
+
+      const { error: erroArquivos } = await supabase.from("arquivos_conta").insert(registros);
+      if (erroArquivos) throw erroArquivos;
+
+      for (const [indice, arquivo] of arquivos.entries()) {
+        const registro = registros[indice];
+        if (!registro) throw new Error("Não foi possível organizar os arquivos da conta.");
+        setProgressoEnvio(`${indice + 1}/${arquivos.length}`);
+        const { error: erroUpload } = await supabase.storage
+          .from("contas-hospitalares")
+          .upload(registro.caminho_arquivo, arquivo, { contentType: arquivo.type, upsert: false });
+        if (erroUpload) throw erroUpload;
+        caminhosEnviados.push(registro.caminho_arquivo);
       }
+
       setSelecionadaId(id);
       await carregar();
       setEnviando(false);
       await executarAnalise(id);
     } catch (e) {
       console.error("Envio de conta", e);
-      setErro("Não foi possível enviar a conta. Verifique o arquivo e tente novamente.");
+      if (caminhosEnviados.length > 0) {
+        await supabase.storage.from("contas-hospitalares").remove(caminhosEnviados);
+      }
+      if (cadastroCriado) await supabase.from("contas_enviadas").delete().eq("id", id);
+      setErro("Não foi possível salvar todos os arquivos da conta. Nenhuma análise incompleta foi criada; tente enviar novamente.");
     } finally {
       setEnviando(false);
+      setProgressoEnvio("");
     }
   }
 
@@ -113,12 +155,12 @@ export function UploadConta() {
             <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary">
               <LockKeyhole className="size-3.5" /> Área privada do hospital
             </div>
-            <h2 id="upload-conta-titulo" className="mt-2 text-lg font-semibold tracking-tight">Analisar uma conta real</h2>
+            <h2 id="upload-conta-titulo" className="mt-2 text-lg font-semibold tracking-tight">Analisar uma conta real completa</h2>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-              Envie a conta completa. A IA extrai os itens e valores impressos para você revisar antes da auditoria.
+              Selecione todas as fotos de uma vez. Elas formarão uma única conta fechada e serão analisadas em conjunto.
             </p>
           </div>
-          <span className="rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground">PDF ou imagem · até 20 MB</span>
+          <span className="rounded-full border bg-background px-3 py-1 text-xs text-muted-foreground">Até {MAXIMO_ARQUIVOS_CONTA} arquivos · 20 MB cada</span>
         </div>
       </div>
 
@@ -135,23 +177,24 @@ export function UploadConta() {
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                const arquivo = e.dataTransfer.files[0];
-                if (arquivo && !enviando && processandoId === null) void enviar(arquivo);
+                if (e.dataTransfer.files.length > 0 && !enviando && processandoId === null) void enviar(e.dataTransfer.files);
               }}
               className={`flex cursor-pointer flex-col items-center rounded-lg border border-dashed px-5 py-7 text-center transition-colors hover:border-primary hover:bg-primary/5 ${enviando || processandoId ? "pointer-events-none opacity-60" : ""}`}
             >
               {enviando ? <LoaderCircle className="size-7 animate-spin text-primary" /> : <Upload className="size-7 text-primary" />}
-              <span className="mt-3 text-sm font-medium">{enviando ? "Enviando conta com segurança…" : "Selecione ou arraste a conta aqui"}</span>
-              <span className="mt-1 text-xs text-muted-foreground">PDF, JPG, PNG ou WebP · a leitura começa após o envio</span>
+              <span className="mt-3 text-sm font-medium">
+                {enviando ? `Salvando todos os arquivos com segurança… ${progressoEnvio}` : "Selecione ou arraste todas as fotos da conta"}
+              </span>
+              <span className="mt-1 text-xs text-muted-foreground">JPG, PNG, WebP ou PDF · todas as imagens e a análise ficam salvas</span>
               <input
                 id="arquivo-conta-real"
                 className="sr-only"
                 type="file"
+                multiple
                 accept="application/pdf,image/jpeg,image/png,image/webp"
                 disabled={enviando || processandoId !== null || logado !== true}
                 onChange={(e) => {
-                  const arquivo = e.currentTarget.files?.[0];
-                  if (arquivo) void enviar(arquivo);
+                  if (e.currentTarget.files && e.currentTarget.files.length > 0) void enviar(e.currentTarget.files);
                   e.currentTarget.value = "";
                 }}
               />
@@ -163,7 +206,7 @@ export function UploadConta() {
             </div>
             {processandoId && (
               <div className="mt-4 flex items-center gap-2 text-sm text-primary" role="status">
-                <LoaderCircle className="size-4 animate-spin" /> Lendo todas as páginas e organizando os itens…
+                <LoaderCircle className="size-4 animate-spin" /> Lendo todos os arquivos juntos e organizando a conta completa…
               </div>
             )}
             {erro && <p className="mt-4 rounded-md bg-destructive/10 p-3 text-sm text-destructive" role="alert">{erro}</p>}
@@ -171,7 +214,7 @@ export function UploadConta() {
             {contas.length > 0 && (
               <div className="mt-6 grid gap-5 lg:grid-cols-[280px_minmax(0,1fr)]">
                 <div>
-                  <h3 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Contas enviadas</h3>
+                  <h3 className="mb-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">Contas salvas</h3>
                   <ul className="space-y-2">
                     {contas.map((conta) => (
                       <li key={conta.id}>
@@ -184,9 +227,11 @@ export function UploadConta() {
                             <FileText className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
                             <div className="min-w-0">
                               <div className="truncate text-sm font-medium">{conta.nome_arquivo}</div>
-                              <div className="mt-1 text-xs text-muted-foreground">{new Date(conta.created_at).toLocaleDateString("pt-BR")}</div>
+                              <div className="mt-1 text-xs text-muted-foreground">
+                                {conta.arquivos_conta.length} {conta.arquivos_conta.length === 1 ? "arquivo salvo" : "arquivos salvos"} · {new Date(conta.created_at).toLocaleDateString("pt-BR")}
+                              </div>
                               <div className={`mt-2 text-xs ${conta.status === "erro" ? "text-destructive" : conta.status === "concluida" ? "text-primary" : "text-muted-foreground"}`}>
-                                {processandoId === conta.id ? "Lendo documento" : rotuloStatus[conta.status] ?? conta.status}
+                                {processandoId === conta.id ? "Lendo todos os arquivos" : rotuloStatus[conta.status] ?? conta.status}
                               </div>
                             </div>
                           </div>
@@ -205,7 +250,20 @@ export function UploadConta() {
                           {[selecionada.numero_conta && `Conta ${selecionada.numero_conta}`, selecionada.convenio, selecionada.procedimento].filter(Boolean).join(" · ") || "Dados do cabeçalho não identificados"}
                         </p>
                       </div>
-                      {selecionada.total_cobrado !== null && <div className="text-right"><div className="text-xs text-muted-foreground">Total na conta</div><div className="font-mono text-lg font-semibold">{brl(Number(selecionada.total_cobrado))}</div></div>}
+                      {selecionada.total_cobrado !== null && <div className="text-right"><div className="text-xs text-muted-foreground">Total na conta completa</div><div className="font-mono text-lg font-semibold">{brl(Number(selecionada.total_cobrado))}</div></div>}
+                    </div>
+
+                    <div className="mt-4 rounded-md border bg-muted/20 p-3">
+                      <h4 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Arquivos desta conta · {selecionada.arquivos_conta.length}</h4>
+                      <ul className="mt-2 space-y-2">
+                        {selecionada.arquivos_conta.map((arquivo) => (
+                          <li key={arquivo.id} className="flex items-start gap-2 text-xs">
+                            <FileText className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="min-w-0 flex-1 break-words">{arquivo.ordem}. {arquivo.nome_arquivo}</span>
+                            <span className="shrink-0 text-muted-foreground">{(arquivo.tamanho_bytes / 1024 / 1024).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} MB</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
                     {selecionada.status === "erro" && (
@@ -215,11 +273,11 @@ export function UploadConta() {
                       </div>
                     )}
                     {selecionada.status === "enviado" && (
-                      <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Iniciar leitura</button>
+                      <button type="button" onClick={() => void executarAnalise(selecionada.id)} disabled={processandoId !== null} className="mt-4 rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50">Iniciar leitura consolidada</button>
                     )}
                     {analise && (
                       <div className="mt-5">
-                        <div className="flex items-center gap-2 text-sm text-primary"><CheckCircle2 className="size-4" /> {analise.resumo || `${analise.itens.length} itens identificados no documento.`}</div>
+                        <div className="flex items-center gap-2 text-sm text-primary"><CheckCircle2 className="size-4" /> {analise.resumo || `${analise.itens.length} itens identificados na conta completa.`}</div>
                         {analise.alertas.length > 0 && (
                           <ul className="mt-3 space-y-1 rounded-md bg-muted/50 p-3 text-xs text-muted-foreground">
                             {analise.alertas.map((alerta, i) => <li key={i}>• {alerta}</li>)}
@@ -244,7 +302,7 @@ export function UploadConta() {
                           </table>
                           {analise.itens.length === 0 && <p className="border-t py-5 text-center text-sm text-muted-foreground">Nenhum item foi identificado com segurança.</p>}
                         </div>
-                        <p className="mt-4 text-xs text-muted-foreground">Extração automática: revise os valores contra o documento original antes de usar no faturamento.</p>
+                        <p className="mt-4 text-xs text-muted-foreground">Extração automática consolidada e salva: revise os valores contra os documentos originais antes de usar no faturamento.</p>
                       </div>
                     )}
                   </div>

@@ -1,4 +1,5 @@
 export const TAMANHO_MAXIMO_CONTA = 20 * 1024 * 1024;
+export const MAXIMO_ARQUIVOS_CONTA = 20;
 export const TIPOS_CONTA = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 
 export interface ItemContaLida {
@@ -29,5 +30,18 @@ export function erroArquivoConta(arquivo: { type: string; size: number }): strin
   }
   if (arquivo.size <= 0) return "O arquivo está vazio.";
   if (arquivo.size > TAMANHO_MAXIMO_CONTA) return "O arquivo deve ter no máximo 20 MB.";
+  return null;
+}
+
+/** Todas as fotos selecionadas juntas formam uma única conta hospitalar. */
+export function erroArquivosConta(arquivos: readonly { name: string; type: string; size: number }[]): string | null {
+  if (arquivos.length === 0) return "Selecione pelo menos uma foto ou um PDF da conta.";
+  if (arquivos.length > MAXIMO_ARQUIVOS_CONTA) {
+    return `Envie no máximo ${MAXIMO_ARQUIVOS_CONTA} arquivos por conta.`;
+  }
+  for (const arquivo of arquivos) {
+    const erro = erroArquivoConta(arquivo);
+    if (erro) return `${arquivo.name}: ${erro}`;
+  }
   return null;
 }

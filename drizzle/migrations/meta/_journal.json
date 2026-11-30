@@ -15,6 +15,13 @@
       "when": 1796004600124,
       "tag": "0001_create_private_account_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796005055172,
+      "tag": "0002_add_multiple_files_per_account",
+      "breakpoints": true
     }
   ]
 }

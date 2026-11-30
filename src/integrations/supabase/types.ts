@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      arquivos_conta: {
+        Row: {
+          caminho_arquivo: string
+          conta_id: string
+          created_at: string
+          id: string
+          nome_arquivo: string
+          ordem: number
+          tamanho_bytes: number
+          tipo_mime: string
+          user_id: string
+        }
+        Insert: {
+          caminho_arquivo: string
+          conta_id: string
+          created_at?: string
+          id?: string
+          nome_arquivo: string
+          ordem: number
+          tamanho_bytes: number
+          tipo_mime: string
+          user_id?: string
+        }
+        Update: {
+          caminho_arquivo?: string
+          conta_id?: string
+          created_at?: string
+          id?: string
+          nome_arquivo?: string
+          ordem?: number
+          tamanho_bytes?: number
+          tipo_mime?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "arquivos_conta_conta_id_fkey"
+            columns: ["conta_id"]
+            isOneToOne: false
+            referencedRelation: "contas_enviadas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cirurgias: {
         Row: {
           anestesista: string
