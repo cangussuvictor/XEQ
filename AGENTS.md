@@ -47,7 +47,7 @@ use the editor.
 - Every createServerFn uses requireSupabaseAuth (enforced by src/test/casos-de-uso-envio.test.ts); use cases throw ErroAplicacao (src/modules/shared/erros.ts) with user-safe messages.
 - AI Gateway calls live only in src/modules/ai-processing/infrastructure/gateway.server.ts; bump VERSAO_PROMPT when a prompt changes and VERSAO_REGRAS (auditoria-documental.ts) when audit rules change.
 - Envio registration is transactional via the registrar_envio_conta RPC. Account processing runs through the persisted pipeline (src/modules/processing-pipeline, ADR-0005): at-least-once tasks with lease + token fencing; every side effect goes inside pipeline_concluir (idempotent keys). Never write results outside it. Legacy analisarConta is kept only until removed.
-- Do not create folders for bounded contexts without a real use case.
+- No bounded-context folders without a real use case.
 - Account state (status, analysis, conference, totals) is server-owned: browser role has no UPDATE on contas_enviadas/arquivos_conta; server writes use supabaseAdmin always filtered by id + user_id — why: RLS alone let the browser forge an analysis (ADR-0004).
 - Child rows use composite FKs (parent_id, user_id) so owners can never mix, even via service role; user_id is immutable by trigger.
 - Money: NUMERIC with fixed scale (totals 2, unit price 4), half-up rounding via src/modules/shared/dinheiro.ts before writing.
@@ -57,4 +57,4 @@ use the editor.
 - Before changing model or prompt run `bun run avaliar:ia` (synthetic dataset in src/modules/ai-processing/avaliacao, fails below baseline.json); synthetic data lives only there, never in the UI.
 - Security (docs/seguranca/modelo-de-ameacas.md): grants are least-privilege per table (anon has none; authenticated only what the app uses, never TRUNCATE); uploaded bytes are checked by magic number in src/modules/shared/assinatura-arquivo.ts before any AI read; sensitive events go to eventos_seguranca via DB triggers; run supabase/tests/seguranca.sql after policy/grant changes — why: RLS alone is not proof of isolation.
 - Lineage (ADR-0007): never update or delete history — reprocessing creates a new execution (reprocessa_execucao_id), decisions are new rows (substitui_id); livro_auditoria/decisoes_achados/achados_auditoria are append-only by trigger and written only via SECURITY DEFINER livro_registrar inside pipeline RPCs; every Achado carries a stable regra id + proveniencia — why: any past analysis must be reconstructible and tampering detectable.
-- Public hackathon demo is /demo, reading only src/demo/contas-anonimas.json (anonymized snapshot: no patient name, account number, evidence excerpts or images) — why: patient data must never be public; regenerate the snapshot instead of querying the database from /demo.
+- /demo (public) reads only the anonymized snapshot src/demo/contas-anonimas.json, never the DB — why: patient data is never public.
